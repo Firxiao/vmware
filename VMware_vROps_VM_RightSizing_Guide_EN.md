@@ -168,7 +168,16 @@ For example:
 - A VM with 16 GB memory allocated (allocation-based) but only 6 GB of active memory (demand-based) has a 10 GB right-sizing opportunity.
 - A VM with 8 vCPUs allocated (allocation-based) but only using 15% CPU on average (demand-based metric) is likely over-provisioned.
 
-vROps integrates both methodologies in its analytics engine, using demand data to generate right-sizing recommendations while respecting allocation-based constraints (such as reservations and limits).
+**Aria Operations 8.x Capacity Analysis:**
+
+In Aria Operations 8.x, the relationship between Demand and Allocation analysis has evolved significantly:
+
+- **Both modes serve distinct purposes** and are exposed as separate analysis views in the product. Demand mode answers "How much capacity do workloads actually need?" while Allocation mode answers "How much capacity have I assigned, and am I within cluster limits?"
+- **Risk Level Configuration:** Aria Operations 8.x introduces configurable Risk Level settings (Aggressive, Conservative, Peak Focused) in the policy engine. These settings directly influence how right-sizing recommendations are generated -- an Aggressive risk level targets tighter utilization targets with less headroom, while Conservative retains larger safety margins.
+- **Allocation as a constraint (not just secondary):** In high-overcommit private cloud scenarios, Allocation mode serves as a **veto mechanism** -- cluster-level allocation constraints (total allocated vCPU/memory vs. physical capacity) must be respected regardless of per-VM demand levels. Even if a VM's demand suggests it could be further right-sized, the cluster may already be at its allocation ceiling, and additional allocation changes would require new hardware capacity.
+- **It is no longer simply "demand primary, allocation secondary."** The two methodologies must be evaluated together: Demand identifies the per-VM right-sizing opportunity, Allocation ensures the proposed changes remain within cluster-level capacity constraints, and Risk Level settings control the aggressiveness of the entire analysis.
+
+vROps integrates both methodologies in its analytics engine, using demand data to generate right-sizing recommendations while respecting allocation-based constraints (such as reservations, limits, and cluster-level capacity boundaries).
 
 ### 2.3 Memory Reclamation Mechanisms
 
@@ -334,7 +343,7 @@ CPU Demand represents the total amount of CPU resources a VM is requesting, incl
 
 - **What it measures:** CPU Usage + CPU Ready. The total CPU the VM would consume if it had unlimited access to physical CPUs.
 - **Unit:** Percentage or MHz.
-- **Significance:** CPU Demand reveals the true CPU requirement of the VM. If CPU Demand is significantly higher than CPU Usage, it means the VM is being constrained by scheduling contention (high ready time). If CPU Demand is low, the VM genuinely does not need much CPU, regardless of how many vCPUs are allocated.
+- **Significance:** In vSphere, CPU Demand is approximately equal to CPU Usage + CPU Ready (assuming no CPU limits or hyper-threading penalty). High Demand with low Usage typically means scheduling contention (high Ready time), not necessarily that the VM needs more resources -- in fact, it may indicate too many vCPUs competing for physical cores. If CPU Demand is low, the VM genuinely does not need much CPU, regardless of how many vCPUs are allocated.
 - **Right-sizing relevance:** This is the primary metric for determining how many vCPUs a VM actually needs. A VM with 8 vCPUs allocated but a CPU Demand equivalent to 1 vCPU is a strong down-sizing candidate.
 
 #### 3.1.4 Co-Stop (CPU Co-Scheduling Stop)
@@ -431,8 +440,8 @@ A VM is considered under-provisioned in CPU when:
 | Indicator                       | Threshold / Condition                          | Interpretation                                      |
 |---------------------------------|------------------------------------------------|------------------------------------------------------|
 | CPU Usage                       | > 70-80% sustained over 2-4 weeks             | VM is consistently near its CPU capacity.            |
-| CPU Demand                      | Demand > Usage (significant ready time)        | VM wants more CPU but cannot get it.                 |
-| CPU Ready                       | > 5% sustained                                 | Scheduling contention is delaying execution.          |
+| CPU Demand                      | Demand significantly higher than Usage AND Usage > 70-80% | VM is genuinely CPU-starved: high demand + high usage confirms real resource insufficiency (not just scheduling contention). |
+| CPU Ready                       | > 5% sustained                                 | Scheduling contention is delaying execution. If Ready is high but Usage is low, this indicates too many vCPUs (over-provisioning), not under-provisioning. |
 | Stress / Workload Badge (vROps) | High (Yellow or Red)                           | VM is under persistent CPU pressure.                 |
 | Application complaints          | Performance degradation reports               | End-users or application owners report slowness.    |
 
@@ -466,19 +475,39 @@ Memory metrics are more complex than CPU metrics because VMware ESXi employs mul
 
 #### 4.1.1 Memory Usage
 
-Memory Usage represents the percentage of the VM's allocated memory that is currently being used by the guest operating system and applications. This is the most basic memory utilization metric.
+Memory Usage represents the percentage of the VM's allocated memory that is currently being used. However, the accuracy and interpretation of this metric depends critically on whether VMware Tools is installed in the guest OS.
 
-- **What it measures:** The proportion of allocated memory that is actively consumed.
-- **Unit:** Percentage (0-100% of allocated memory).
-- **Significance:** A VM showing 30% memory usage on a 16 GB allocation is only using 4.8 GB. However, this metric alone does not tell the full story -- the guest OS may be using the "free" memory for file caching, and the VM may have active memory requirements that are lower than the total usage figure.
+**When VMware Tools IS installed:**
+- Memory|Usage is derived from Guest|Needed Memory (the Guest OS perspective), which is the most accurate representation of the VM's true memory needs.
+- This value reflects what the Guest OS actually requires for its working set, including kernel structures, application memory, and essential caches.
+- This is the **recommended** source for memory right-sizing decisions.
+
+**When VMware Tools is NOT installed:**
+- vROps falls back to ESXi Memory|Consumed (%). This is a host-level metric that tracks all memory pages touched by the VM.
+- Long-running VMs frequently show 90-100% Memory|Consumed because ESXi marks every page the VM has ever touched as "consumed" and rarely releases them -- even if the guest OS has long since freed those pages.
+- This is an **ESXi reporting artifact, not an indication of real memory pressure**. The VM may have abundant free memory inside the guest, yet Consumed will remain near 100%.
+
+> **WARNING: DO NOT use Memory|Usage derived from the Consumed fallback (when VMware Tools is not installed) for memory sizing decisions.** Relying on Consumed will lead to incorrect conclusions -- typically overestimating memory needs by a wide margin. Always ensure VMware Tools is installed and up to date for accurate memory analysis.
+
+**Threshold guidance:** There is no universally "normal" percentage range for Memory Usage because the correct interpretation depends entirely on which data source is behind the metric. Use Guest Needed Memory (via VMware Tools) as the primary sizing reference rather than raw percentage thresholds on Memory|Usage.
 
 #### 4.1.2 Memory Workload
 
-Memory Workload is a vROps-specific metric that provides a comprehensive assessment of memory pressure on a VM. It considers not just memory usage but also the reclamation mechanisms in play (balloon, swap, compression).
+Memory Workload is a vROps-specific metric based on ESXi Memory Demand, which in turn includes Guest Active Memory. While it provides a useful view of memory pressure, it has important limitations for right-sizing.
 
-- **What it measures:** Overall memory pressure combining usage, balloon, swap, and compression metrics.
-- **Unit:** Percentage (0-100%).
-- **Significance:** A high Memory Workload score indicates that the VM (or its host) is under significant memory pressure. This is more informative than simple memory usage because it accounts for the full reclamation picture.
+**How it works:**
+- Memory|Workload is based on ESXi Memory Demand, which includes Guest Active Memory.
+- Active Memory is estimated through heuristic sampling -- ESXi samples 100 pages per 5-minute interval by default. Pages that have been accessed within the sampling window are classified as "active."
+- This means Active Memory inherently misses long-held file cache pages and cold data that the guest OS considers part of its working set but does not touch frequently enough to be sampled.
+
+**Critical limitation for right-sizing:**
+- Because of the sampling methodology, Memory|Workload can **UNDERESTIMATE** true memory needs.
+- Relying on Workload alone for memory reduction decisions risks causing Guest OS kernel paging (Page In/Out), application OOM kills, and performance degradation.
+- This is especially dangerous for VMs running databases (large buffer pools with infrequent access), file servers (large page cache), and applications with significant startup-allocated memory.
+
+**Recommendation:**
+- Use **Memory|Guest Needed** (via VMware Tools) as the **PRIMARY** metric for memory right-sizing decisions. Guest Needed reflects the guest OS's own assessment of its memory requirements.
+- Memory|Workload is **supplementary only** -- useful for detecting host-level memory pressure and reclamation activity, but not as the sole basis for determining how much memory a VM should have.
 
 #### 4.1.3 Guest Needed Memory
 
@@ -618,10 +647,10 @@ A VM is considered over-provisioned in memory when:
 | Application Characteristics     | Non-memory-intensive (e.g., web server, app tier) | Application does not need large memory buffers.  |
 
 **Recommended action:** Reduce memory allocation. When reducing memory:
-1. Verify the guest OS supports hot-add/hot-remove (many Linux distributions support memory hot-add; Windows supports hot-add with dynamic memory or reboot).
-2. For VMs that require a reboot for memory changes, schedule during maintenance windows.
+1. **vSphere only supports memory Hot-Add (increasing), NOT Hot-Remove (decreasing). Memory reduction requires a VM shutdown and reconfiguration. Never attempt online memory reduction in production environments.**
+2. Schedule memory reduction during planned maintenance windows. Coordinate with application owners for required downtime.
 3. Reduce in reasonable increments (e.g., 25% at a time), not to arbitrary low values.
-4. Monitor guest-level memory metrics after the change to ensure the guest OS has enough memory for its working set.
+4. After reconfiguring memory, power on the VM and monitor guest-level memory metrics to ensure the guest OS has enough memory for its working set.
 5. Watch for application-specific memory requirements (database buffer pools, application caches, JVM heap sizes) that may need reconfiguration.
 
 **Special considerations:**
@@ -731,6 +760,12 @@ This is the core analysis step where individual VMs are evaluated for right-sizi
 - Exclude VMs with active performance problems (red Health badge).
 - Exclude VMs with specific requirements documented by application owners.
 - Flag any VM with reservations for careful review (reducing allocated memory below a reservation can cause issues).
+
+**Aria Operations 8.x Systematic Filtering Capabilities:**
+In addition to manual exclusions, Aria Operations 8.x provides several built-in mechanisms for systematic filtering:
+- **Business Hours Schedule:** Configure a Business Hours Schedule in the policy to exclude non-working hours (nights, weekends, holidays) from right-sizing analysis. This prevents off-hours low-utilization data from skewing results and making production VMs appear over-provisioned.
+- **Policy Groups:** Create Policy Groups to assign different right-sizing policies to different VM categories (e.g., production vs. development, database tier vs. web tier). This ensures each group is analyzed with thresholds appropriate to its SLA and risk profile, rather than applying a single policy to all VMs.
+- **VM Reclamation Dashboard:** Aria Operations 8.x includes a purpose-built VM Reclamation Dashboard that applies built-in 99th percentile filtering to its recommendations. This dashboard pre-filters VMs by excluding those with high workload scores and automatically identifies the strongest right-sizing candidates, reducing manual filtering effort.
 
 #### Step 4: Validate and Execute
 
@@ -868,14 +903,25 @@ DRS can complement right-sizing efforts by dynamically redistributing workloads 
 
 However, DRS is not a substitute for right-sizing. DRS optimizes placement; right-sizing optimizes allocation. Both are needed for a fully efficient environment.
 
-#### 5.3.6 Ensure NUMA Alignment
+#### 5.3.6 Ensure NUMA Alignment and Correct vCPU Topology
 
-When right-sizing VMs, always consider NUMA alignment:
+When right-sizing VMs, always consider NUMA alignment and vCPU topology:
 
+**NUMA Alignment:**
 - Right-sizing a VM to have fewer vCPUs can improve NUMA alignment (fitting within a single NUMA node).
 - Conversely, adding vCPUs to a VM may push it across NUMA boundaries, degrading performance.
 - Use vROps NUMA-related metrics and alerts to identify alignment issues.
 - As a rule of thumb, keep vCPU counts within the number of physical cores per NUMA node of the target host.
+
+**vCPU and vNUMA Guidance (vSphere 6.5+):**
+
+> **IMPORTANT: The practice of "keep vSockets unchanged, reduce Cores per Socket" is outdated for vSphere 6.5 and later.** From vSphere 6.5 onward, vNUMA topology is no longer controlled by Cores per Socket or Sockets values -- ESXi automatically presents optimal vNUMA topology to the guest OS regardless of how you split vCPUs between sockets and cores.
+
+When reducing vCPUs in vSphere 6.5+ environments, follow these guidelines:
+1. **Keep total vCPU count within a single physical NUMA node's core count.** This ensures the VM remains NUMA-aligned and avoids cross-node memory access penalties.
+2. **Avoid odd vCPU counts when the VM exceeds the NUMA node size.** An asymmetric vCPU split across NUMA nodes can cause scheduling inefficiency. If the VM must exceed a NUMA node, use an even count that splits evenly.
+3. **Do NOT enable vCPU Hot Add.** Enabling vCPU Hot Add disables vNUMA presentation entirely, which prevents the guest OS from optimizing its memory and CPU access patterns. This is particularly harmful for large VMs and database workloads. Accept that vCPU changes require a reboot.
+4. **Cores per Socket vs. Sockets split does not affect vNUMA in vSphere 6.5+**, but it does affect software licensing. For applications licensed per socket (e.g., SQL Server per-core/per-socket licensing), keep Cores per Socket as high as possible to minimize the number of licensed sockets. For example, a 4-vCPU VM configured as 1 Socket x 4 Cores uses 1 socket license; configured as 4 Sockets x 1 Core uses 4 socket licenses -- despite identical performance.
 
 #### 5.3.7 Document Everything
 
@@ -1044,6 +1090,11 @@ This approach leverages vROps's automation for broad identification and percenti
 ### 6.6 How to Obtain Percentile Data
 
 vROps does not natively display P50/P90/P95/P99 percentile values in its standard dashboards. However, there are three practical methods to obtain this data:
+
+**Aria Operations 8.x Built-in Percentile Display:**
+- The **VM Reclamation Dashboard** and **Cluster Capacity Dashboard** in Aria Operations 8.x already display 99th percentile performance metrics natively. These built-in dashboards apply P99 filtering automatically, providing a ready-to-use view of peak utilization without requiring custom calculation or data export.
+- However, the **capacity policy engine does NOT support configurable percentile settings**. You cannot set a policy to analyze at P50, P90, or P95 -- the engine uses its own internal aggregation. For right-sizing decisions at specific percentile levels other than P99, you must use the methods below.
+- **For custom percentile analysis (P50/P95 and other levels), CSV export and external calculation remains the primary method.** Export the raw metric data using Method 1 or Method 3 below, then calculate the desired percentile values using Python, a spreadsheet, or your preferred analysis tool.
 
 #### Method 1: Export CSV + Python Script
 
@@ -1221,7 +1272,7 @@ For large environments, manual percentile analysis of every VM is impractical. A
 |-----------------|-----------------|------------------|------------------|------------------------------------------------|
 | CPU Usage       | 30% - 70%       | < 30% or > 80%  | > 90%            | < 30%: Consider down-sizing; > 90%: Consider up-sizing |
 | CPU Ready       | <= 5%           | 5% - 10%        | > 10%            | > 10%: Investigate host overcommit, reduce vCPU count |
-| CPU Demand      | < 60% of alloc  | 60% - 80%       | > 80% of alloc   | Demand >> Usage: Investigate contention        |
+| CPU Demand      | < 60% of alloc  | 60% - 80%       | > 80% of alloc   | Ready > 5% AND Usage > 70%: Real contention (under-provisioned). Ready > 5% AND Usage low: Too many vCPUs (reduce vCPUs). |
 | Co-Stop         | < 3%            | 3% - 10%        | > 10%            | > 10%: Reduce vCPU count                       |
 | vCPU:pCPU Ratio | 1:1 - 2:1       | 2:1 - 4:1       | > 4:1            | > 4:1: Review host overcommit level           |
 

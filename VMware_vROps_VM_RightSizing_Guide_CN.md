@@ -97,7 +97,15 @@ vROps 提供两种互补的容量分析视角：
 - **适用场景**：评估集群整体资源分配是否合理，避免过度分配。
 - **特点**：有助于发现集群级别的资源碎片和过度分配问题。
 
-**Right-Sizing 实践建议**：以需求导向为主，分配导向为辅。先确认虚拟机实际需要多少资源，再检查分配的资源是否合理。
+#### Aria Operations 8.x 的容量引擎增强
+
+> **注意**：在 Aria Operations 8.x 中，容量规划方法论有了显著增强：
+>
+> - **双模式分析**：8.x 容量引擎同时提供 **Demand 分析模式**和 **Allocation 分析模式**，两者服务于不同目的。Demand 模式关注实际资源消耗趋势，Allocation 模式关注资源分配与物理容量的约束关系。
+> - **Risk Level 策略配置**：8.x 引入了 **Risk Level 配置**（Aggressive / Conservative / Peak Focused），可在策略（Policy）设置中调整。不同的 Risk Level 会改变容量预测的计算方式，例如 Peak Focused 会更关注峰值使用模式，而 Aggressive 则允许更高的资源利用目标。
+> - **Allocation 模式的"否决权"**：在私有云或高超分（overcommit）场景中，即使单台虚拟机的 Demand 分析显示资源充足，集群级别的 Allocation 约束仍可能成为瓶颈。因此，Allocation 分析在此类场景下起到了"否决权"的作用——集群整体的分配比例上限必须被遵守。
+>
+> **Right-Sizing 实践建议**：Demand 模式和 Allocation 模式各有其价值，应根据具体场景综合使用。在高超分私有云环境中，不要仅依赖 Demand 分析进行 Right-Sizing 决策，必须同时检查集群级别的 Allocation 约束。
 
 ### 2.3 内存回收机制
 
@@ -256,10 +264,11 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 当虚拟机满足以下**任一条件**时，可能存在 CPU 配置不足：
 
-1. **P95 CPU Usage > 80%**（连续 7 天）
-2. **CPU Demand 持续显著高于 CPU Usage**（CPU 受调度限制）
-3. **CPU Ready 持续 > 5%**
-4. **应用响应时间增加，且与 CPU 使用率升高相关**
+1. **P95 CPU Usage > 80%**（连续 7 天），且应用响应时间增加
+2. **CPU Usage 持续高位（> 70%）且 CPU Ready 持续 > 5%**：这表明主机无法满足虚拟机的 CPU 需求，存在真实的调度争用
+3. **CPU Usage 接近或达到 100% 的 vCPU 容量上限**，同时应用响应时间明显下降
+
+> **注意**：在 vSphere 中，`CPU Demand ≈ CPU Usage + CPU Ready`（在未设置 CPU Limit 且不考虑超线程惩罚的情况下）。因此，当 Ready 较高时，Demand 自然会高于 Usage，这反映的是调度争用而非虚拟机自身的 CPU 需求。**不应将"CPU Demand 持续显著高于 CPU Usage"作为独立的 CPU 配置不足信号**。正确的判断逻辑是：CPU Usage 本身已经处于高位，同时 Ready 也高，说明主机资源确实无法满足需求。如果 Ready 高但 Usage 低，通常意味着 vCPU 分配过多（调度开销），而非资源不足。
 
 ---
 
@@ -274,19 +283,31 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 | **vROps 指标路径** | `Memory|Usage (%)` |
 | **定义** | 虚拟机当前实际使用的内存占已分配内存的百分比 |
 | **含义** | 衡量虚拟机内存的工作负载强度 |
-| **正常范围** | 60%~85% |
 
-> **注意**：虚拟机的 Memory Usage 通常较高（70%~90%）是正常现象，因为现代操作系统会主动利用空闲内存作为文件缓存。不能仅凭 Memory Usage 高就判断需要增加内存。
+**Memory Usage 的数据源取决于 VMware Tools 的安装状态**：
+
+- **当 VMware Tools 已安装并正常运行时**：`Memory|Usage` 使用 `Guest|Needed Memory`（客户机视角的所需内存）计算，能更准确地反映客户机操作系统实际需要的内存量。
+- **当 VMware Tools 未安装或未正常运行时**：`Memory|Usage` 回退使用 ESXi 的 `Memory|Consumed (%)`。由于 ESXi 会将客户机操作系统访问过的任意内存页标记为"已消耗（Consumed）"，且几乎不会主动释放这些页面，因此**长期运行的虚拟机在 Consumed 回退模式下，Memory Usage 往往会趋近于 90%~100%**。这是 ESXi 报告机制的固有特征，并不反映客户机操作系统的真实内存压力。
+
+> **重要警告**：**切勿**使用基于 Consumed 回退的 Memory Usage 来判断内存 Right-Sizing。在进行内存评估前，必须确保所有虚拟机均已安装并正常运行 VMware Tools。若 VMware Tools 缺失，Memory Usage 数据将严重失真，可能导致错误的缩减决策。
+
+> **注意**：Memory Usage 没有所谓的"正常范围"（如 60%~85%），其数值含义因数据源不同而完全不同。不要用一个固定百分比区间来判断内存是否合理。
 
 #### 4.1.2 Memory Workload（内存工作负载）
 
 | 属性 | 说明 |
 |------|------|
 | **vROps 指标路径** | `Memory|Workload (%)` |
-| **定义** | vROps 通过算法评估的虚拟机**真实**内存需求量 |
-| **含义** | 排除了操作系统文件缓存等"可回收"内存，反映虚拟机业务实际需要的内存量 |
-| **正常范围** | 40%~70% |
-| **重要性** | **Right-Sizing 的关键参考指标**，比 Memory Usage 更准确 |
+| **定义** | vROps 基于 ESXi 的 Memory Demand 计算的虚拟机内存需求量 |
+| **含义** | 反映 ESXi 层面观测到的虚拟机内存需求压力 |
+
+**Memory Workload 的计算原理与局限性**：
+
+- `Memory|Workload` 基于 ESXi 的 **Memory Demand** 计算，而 Memory Demand 的核心组成部分是 **Guest Active Memory（客户机活跃内存）**。
+- ESXi 通过**启发式采样算法**（默认：每 5 分钟采样 100 个页面）来判断内存页是否"活跃"。该方法本质上是一种近似估算，**会遗漏被操作系统长期持有但采样窗口内未被访问的文件缓存页和冷数据**，而操作系统可能认为这些页面对稳定运行至关重要。
+- 因此，`Memory|Workload` 可能**低估虚拟机的真实内存需求**。仅凭 Workload 指标进行内存缩减，可能导致客户机操作系统内核触发过度的换页操作（Page In/Out），严重时可能导致应用崩溃或性能急剧下降。
+
+> **重要建议**：进行内存 Right-Sizing 时，应**以 `Memory|Guest Needed`（通过 VMware Tools 获取）作为主要判断指标**，而非 `Memory|Workload`。`Memory|Workload` 仅可作为辅助参考。`Memory|Guest Needed` 从客户机操作系统内部视角评估内存需求，能更全面地考虑操作系统对文件缓存和缓冲区的依赖。
 
 #### 4.1.3 Guest Memory Needed（客户机所需内存）
 
@@ -407,6 +428,14 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 | **Memory Workload 排序** | 按 P95 Memory Workload 升序排列，找出工作负载最低的虚拟机 |
 | **自定义仪表板** | 创建专用 Right-Sizing 仪表板，集中展示关键指标 |
 
+> **Aria Operations 8.x 增强方法**：在 8.x 中，除了上述手动筛选方式，运维人员还可以利用以下更系统化的方法：
+>
+> - **Business Hours Schedule（业务时间计划）**：配置业务时间段，自动排除非工作时段的数据，避免夜间/周末低负载稀释分析结果。
+> - **Policy Groups（策略组）**：为生产虚拟机和非生产虚拟机应用不同的策略，可在策略级别差异化 Right-Sizing 评估标准，避免对测试/开发环境过度优化。
+> - **VM Reclamation Dashboard（虚拟机回收仪表板）**：8.x 内置的回收仪表板已原生集成 99th 百分位过滤，可快速识别最具缩减潜力的虚拟机。
+>
+> 虽然目前没有专门的"排除列表"功能，但通过以上方法可以更系统地进行候选虚拟机筛选，减少手动排查的工作量。
+
 #### 步骤 2：数据分析与验证
 
 1. **确认时间范围**：至少分析 **30 天**的数据，以覆盖完整的业务周期（月末结账、周初高峰等）。
@@ -431,7 +460,7 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 #### 步骤 4：执行变更
 
 1. **选择维护窗口**：在业务低峰期执行变更，避免影响生产业务。
-2. **虚拟机关机调整**：减少 CPU 需要关机（热拔 vCPU 支持有限），减少内存可通过热拔操作（取决于客户机 OS 和 VMware Tools 版本）。
+2. **虚拟机关机调整**：减少 CPU 和减少内存均需关机执行（vCPU Hot-Remove 支持极为有限，且内存不支持热移除）。增加 CPU 和内存可在线执行（需提前启用 Hot-Add 功能）。
 3. **使用 vMotion**：如需关机，先将虚拟机迁移到非关键主机。
 4. **记录变更**：在变更管理系统中记录调整前后的配置。
 5. **通知相关方**：通知应用团队和业务方，说明调整内容和可能的影响。
@@ -479,18 +508,18 @@ vROps 的 What-If 分析功能允许在执行变更前模拟资源调整的影�
 | **减少 vCPU** | 每次减少 1~2 个，观察 1~2 周后再决定是否继续减少 |
 | **vCPU 对齐 NUMA** | 虚拟机 vCPU 数量应 <= 单 NUMA 节点的物理核心数 |
 | **避免奇数 vCPU** | 优先使用偶数 vCPU（2、4、8），避免 NUMA 不对称问题 |
-| **保持 vSocket 不变** | 减少 vCPU 时优先减少每插槽核心数，保持 vSocket 数量不变 |
+| **vNUMA 拓扑（vSphere 6.5+）** | 从 vSphere 6.5 开始，ESXi 自动呈现最优 vNUMA 拓扑，不再受 Cores per Socket 和 Sockets 值的设置影响。减少 vCPU 时应关注：(1) vCPU 总数不超过单个物理 NUMA 节点的核心数；(2) 避免奇数 vCPU（当 VM 大小超过 NUMA 节点时）；(3) 不要启用 vCPU Hot Add（会禁用 vNUMA）。Cores per Socket 和 Sockets 的具体分配在 vSphere 6.5+ 下不影响 vNUMA，但为软件许可兼容性（如 SQL Server 按 Socket 计费），应保持 Cores per Socket 尽可能大。 |
 | **警惕 Co-Stop** | 如果减少 vCPU 后 Co-Stop 不降反升，说明 vCPU 可能不是过多 |
 
 #### 5.3.3 内存操作最佳实践
 
 | 操作 | 最佳实践 |
 |------|----------|
-| **减少内存** | 每次减少 10%~20%，且不低于 Guest Needed 的 120% |
+| **减少内存** | 每次减少 10%~20%，且不低于 Guest Needed 的 120%。**注意：vSphere 仅支持内存热添加（Hot-Add），不支持内存热移除（Hot-Remove）。减少内存必须关机执行。在生产环境中绝不应尝试在线减少内存。** |
 | **预留缓冲** | 调整后的内存应比 Guest Needed 高 15%~20% |
 | **确认应用兼容性** | 某些应用（如 Oracle 数据库）对内存有最低要求，减少前需确认 |
-| **检查 VMware Tools** | 热拔内存需要较新版本的 VMware Tools 支持 |
-| **关注客户机 OS** | 确认客户机 OS 版本支持内存热拔（如 Linux 需要特定内核版本） |
+| **检查 VMware Tools** | 确保已安装且正常运行，以获取准确的 Guest Needed 数据 |
+| **关机执行** | 内存缩减必须安排在维护窗口，虚拟机关机后执行 |
 
 #### 5.3.4 vROps 配置建议
 
@@ -590,6 +619,10 @@ vROps 的 What-If 分析功能允许在执行变更前模拟资源调整的影�
 
 ### 6.6 获取百分位数据
 
+> **Aria Operations 8.x 内置百分位支持**：8.x 的内置仪表板（如 VM Reclamation Dashboard、Cluster Capacity Dashboard）已原生显示 99th 百分位性能指标，可直接使用，无需额外计算。
+>
+> **注意**：然而，8.x 的容量策略引擎**不支持自定义百分位配置**（例如在策略中设置使用 P95 还是 P99 作为分析基准）。如需自定义百分位分析（如 P50、P95 等），导出 CSV 后使用外部工具（Python、Excel）计算仍然是主要方法。
+
 #### 6.6.1 导出 CSV
 
 1. 导航至虚拟机详情页面
@@ -687,7 +720,7 @@ print(f"  P99: {percentile(values, 99):.2f}%")
 | CPU 配置合理 | P95 Usage 10%~60% | 维持当前配置 |
 | CPU 接近饱和 | P95 Usage 60%~80% | 持续观察，评估是否增加 |
 | CPU 配置不足 | P95 Usage > 80%，或 Demand >> Usage | 增加 vCPU，注意 NUMA 边界 |
-| 调度争用 | Ready > 5%，Demand >> Usage | 增加物理资源或减少其他虚拟机 vCPU |
+| 调度争用 | Ready > 5%，且 Usage 持续高位（> 70%） | 增加物理资源或减少其他虚拟机 vCPU |
 | vCPU 过多 | Co-Stop > 3%，且 Usage 不高 | 减少 vCPU 数量 |
 
 #### CPU 调整安全规则
@@ -697,7 +730,7 @@ print(f"  P99: {percentile(values, 99):.2f}%")
 | 每次调整幅度 | 不超过当前 vCPU 的 25%~30% |
 | 最低 vCPU 数量 | 不少于 2 个（除非应用明确支持 1 vCPU） |
 | NUMA 对齐 | vCPU 数量 <= 单 NUMA 节点物理核心数 |
-| vSocket 保持 | 减少 vCPU 时优先减少每插槽核心数 |
+| vSocket 保持 | vSphere 6.5+ 下 vNUMA 自动优化，Cores per Socket 不影响 vNUMA 拓扑；为许可兼容性保持 Cores per Socket 尽可能大 |
 | 调整后观察 | 至少观察 1~2 周再进行下一次调整 |
 
 ### 7.2 内存速查表
@@ -730,8 +763,8 @@ print(f"  P99: {percentile(values, 99):.2f}%")
 | 每次调整幅度 | 不超过当前内存的 15%~20% |
 | 最低内存限制 | 不低于 Guest Needed 的 120%，且满足应用最低要求 |
 | 预留缓冲 | 调整后内存应比实际需求高 15%~20% |
-| VMware Tools | 确保已安装且版本支持内存热拔 |
-| 客户机 OS 兼容性 | 确认客户机 OS 支持内存热拔操作 |
+| VMware Tools | 确保已安装且正常运行，以获取准确的 Guest Needed 数据 |
+| 内存缩减必须关机 | vSphere 仅支持内存热添加（Hot-Add），**不支持内存热移除（Hot-Remove）**。减少内存必须关机执行，在生产环境中绝不应尝试在线减少内存 |
 | 调整后观察 | 至少观察 1~2 周再进行下一次调整 |
 
 ---
