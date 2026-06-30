@@ -202,6 +202,8 @@ TPS is the first line of defense in memory reclamation. It works by scanning mem
 - Can reclaim significant memory in homogeneous environments.
 - Note: Starting with ESXi 6.5, inter-VM TPS is disabled by default for security reasons (to mitigate the L1TF side-channel vulnerability). It can be re-enabled per-host if the security implications are understood and accepted.
 
+> **Important Update (vSphere 6.0+):** For side-channel security reasons (e.g., Meltdown/Spectre-class vulnerabilities), inter-VM TPS has been **disabled by default** since vSphere 6.0. TPS now only operates within individual VMs (intra-VM TPS). Cross-VM sharing requires manual enablement via `Mem.ShareForceSalting=0`, and VMware no longer recommends relying on cross-VM TPS for capacity planning. Therefore, in modern vSphere environments, TPS memory savings are typically minimal and should NOT be factored into memory overcommit calculations.
+
 #### 2.3.2 Balloon Driver (vmmemctl)
 
 **Trigger threshold:** Host free memory drops to approximately 4%
@@ -343,7 +345,7 @@ CPU Demand represents the total amount of CPU resources a VM is requesting, incl
 
 - **What it measures:** CPU Usage + CPU Ready. The total CPU the VM would consume if it had unlimited access to physical CPUs.
 - **Unit:** Percentage or MHz.
-- **Significance:** In vSphere, CPU Demand is approximately equal to CPU Usage + CPU Ready (assuming no CPU limits or hyper-threading penalty). High Demand with low Usage typically means scheduling contention (high Ready time), not necessarily that the VM needs more resources -- in fact, it may indicate too many vCPUs competing for physical cores. If CPU Demand is low, the VM genuinely does not need much CPU, regardless of how many vCPUs are allocated.
+- **Significance:** In vSphere, CPU Demand ≈ CPU Usage + CPU Ready (assuming no CPU limits or hyper-threading penalty). This is a widely-used approximation that helps understand the relationship, not the exact formula used internally by vROps. vROps CPU Demand is calculated from ESXi scheduler estimates involving scheduling entropy and CPU weight algorithms. In practice, this approximation is sufficient for identifying CPU-constrained VMs. High Demand with low Usage typically means scheduling contention (high Ready time), not necessarily that the VM needs more resources -- in fact, it may indicate too many vCPUs competing for physical cores. If CPU Demand is low, the VM genuinely does not need much CPU, regardless of how many vCPUs are allocated.
 - **Right-sizing relevance:** This is the primary metric for determining how many vCPUs a VM actually needs. A VM with 8 vCPUs allocated but a CPU Demand equivalent to 1 vCPU is a strong down-sizing candidate.
 
 #### 3.1.4 Co-Stop (CPU Co-Scheduling Stop)
@@ -369,13 +371,24 @@ The following thresholds provide actionable benchmarks for interpreting CPU metr
 
 Note: When using vCenter millisecond values (ms), convert using the formula: vCenter ms = esxtop % x 200.
 
+> **Important: Percentage-to-Millisecond Conversion Depends on Sampling Interval**
+>
+> The conversion "5% ≈ 1000ms" only holds under esxtop/vCenter's **20-second real-time sampling interval**. If viewing CPU Ready through vROps's **5-minute aggregated data**, the same 5% would correspond to 15,000ms -- a 15x difference.
+>
+> Therefore:
+> - **esxtop / vCenter real-time (20s interval):** Ready 5% ≈ 1000ms per vCPU
+> - **vROps 5-minute aggregation:** Ready 5% ≈ 15,000ms per vCPU
+>
+> The percentage thresholds in this guide (< 5% normal / 5%-10% attention / > 10% problem) are based on esxtop-style percentages and are applicable to vROps percentage displays. However, do NOT directly compare these percentage thresholds against millisecond values shown in vROps without first confirming the sampling interval.
+
 #### 3.2.2 CPU Usage Thresholds
 
 | Usage Level    | Status           | Interpretation                                      |
 |----------------|------------------|------------------------------------------------------|
-| < 30%          | Over-provisioned | VM has more CPU than it needs. Candidate for right-sizing. |
-| 30% - 70%      | Healthy          | Good utilization. VM is appropriately sized.         |
-| > 80%          | Overcommitted    | VM may need more CPU. Risk of contention.            |
+| < 20%          | Over-provisioned | VM has more CPU than it needs. Candidate for right-sizing. |
+| 20% - 70%      | Healthy          | Good utilization. VM is appropriately sized.         |
+| 70% - 85%      | Attention        | Elevated utilization. Monitor for trends.            |
+| > 85%          | Critical         | VM may need more CPU. Risk of contention.            |
 
 #### 3.2.3 Co-Stop Thresholds
 
@@ -456,7 +469,7 @@ Add vCPUs one at a time when possible, and monitor the impact. Note that some gu
 #### 3.3.3 Well-Sized VMs
 
 A VM is well-sized in CPU when:
-- CPU usage is consistently in the 30-70% range during peak periods.
+- CPU usage is consistently in the 20-70% range during peak periods.
 - CPU ready time is below 5%.
 - Co-Stop is below 3%.
 - The vCPU count fits within a single NUMA node.
@@ -586,20 +599,16 @@ This means hosts without VMware Tools will progress directly from TPS to compres
 
 #### 4.2.1 Memory Usage Thresholds
 
-| Usage Level    | Status    | Interpretation                                      |
-|----------------|-----------|------------------------------------------------------|
-| < 70%          | Normal    | Adequate memory headroom. No immediate concern.       |
-| 70% - 85%      | Warning   | Memory is being heavily utilized. Monitor closely.   |
-| > 85%          | Critical  | Memory is nearly exhausted. Risk of ballooning/swap. |
+> **Important:** There is no universally "normal" percentage range for Memory Usage because the correct interpretation depends entirely on the data source. Use Guest Needed Memory (via VMware Tools) and Memory Workload as primary sizing references, not raw Memory Usage percentages. When VMware Tools is installed, Memory Usage reflects Guest Needed Memory and is the most reliable; when VMware Tools is NOT installed, Memory Usage falls back to Memory|Consumed, which is an ESXi reporting artifact that can show 90-100% even for idle VMs. Do NOT apply generic percentage thresholds to Memory Usage without first confirming the data source.
 
 #### 4.2.2 Memory Workload Thresholds
 
-| Workload Level | Status      | Interpretation                                      |
-|-----------------|-------------|------------------------------------------------------|
-| < 50%          | Normal      | No significant memory pressure.                     |
-| 50% - 75%      | Warning     | Increasing pressure. Begin monitoring.               |
-| 75% - 90%      | Critical    | Significant pressure. Balloon activity likely.       |
-| > 90%          | Immediate   | Severe pressure. Swap activity occurring. Immediate action required. |
+| Workload Level | Status           | Interpretation                                      |
+|-----------------|------------------|------------------------------------------------------|
+| < 40%           | Over-provisioned | No significant memory pressure.                     |
+| 40% - 70%       | Healthy          | Moderate memory pressure. VM is appropriately sized.|
+| 70% - 85%       | Attention        | Increasing pressure. Begin monitoring.               |
+| > 85%           | Critical         | Significant pressure. Balloon activity likely.      |
 
 #### 4.2.3 Balloon Thresholds
 
@@ -665,7 +674,7 @@ A VM is considered under-provisioned in memory when:
 | Indicator                       | Threshold / Condition                          | Interpretation                                      |
 |---------------------------------|------------------------------------------------|------------------------------------------------------|
 | Memory Usage                    | > 85% sustained over 2-4 weeks                | VM is consistently near its memory limit.            |
-| Memory Workload                 | > 90%                                         | Severe memory pressure detected.                     |
+| Memory Workload                 | > 85%                                         | Severe memory pressure detected.                     |
 | Guest OS Memory Pressure        | Guest reports low free memory                  | Guest OS is struggling with memory.                   |
 | Swap Activity (Guest Level)     | Guest OS swapping to its own page file          | Guest-level swapping indicates insufficient VM memory. |
 | Application Errors              | Out-of-memory errors, OOM kills                | Applications are crashing due to memory exhaustion.   |
@@ -680,8 +689,8 @@ A VM is considered under-provisioned in memory when:
 #### 4.3.3 Well-Sized VMs
 
 A VM is well-sized in memory when:
-- Memory usage is consistently in the 50-70% range.
-- Memory Workload is below 50%.
+- Memory Usage has no universally "normal" percentage range (depends on data source); use Guest Needed Memory and Memory Workload as the primary indicators.
+- Memory Workload is below 40%.
 - No balloon or swap activity.
 - Guest Needed Memory is close to but slightly below the allocated memory.
 - The Efficiency badge is Green.
@@ -1001,19 +1010,21 @@ The following thresholds provide benchmarks for interpreting percentile-based ut
 
 #### 6.3.1 CPU Percentile Thresholds
 
-| P95 CPU Value  | Status    | Interpretation                                      |
-|----------------|-----------|------------------------------------------------------|
-| < 50%          | Normal    | VM has ample CPU headroom at the near-peak level.   |
-| 50% - 75%      | Attention | VM is using significant CPU during peaks. Monitor.  |
-| > 75%          | Critical  | VM is nearly maxed out during peak periods. May need more CPU. |
+| P95 CPU Value  | Status           | Interpretation                                      |
+|----------------|------------------|------------------------------------------------------|
+| < 20%          | Over-provisioned | VM has ample CPU headroom at the near-peak level.    |
+| 20% - 60%      | Healthy          | Good CPU utilization during peak periods.           |
+| 60% - 75%      | Attention        | VM is using significant CPU during peaks. Monitor.  |
+| > 75%          | Critical         | VM is nearly maxed out during peak periods. May need more CPU. |
 
 #### 6.3.2 Memory Percentile Thresholds
 
-| P95 Memory Value | Status    | Interpretation                                      |
-|------------------|-----------|------------------------------------------------------|
-| < 60%            | Normal    | VM has ample memory headroom during peak periods.    |
-| 60% - 80%        | Attention | VM is using significant memory during peaks. Monitor. |
-| > 80%            | Critical  | VM is near memory exhaustion during peaks. May need more memory. |
+| P95 Memory Workload Value | Status           | Interpretation                                      |
+|---------------------------|------------------|------------------------------------------------------|
+| < 40%                     | Over-provisioned | VM has ample memory headroom during peak periods.    |
+| 40% - 70%                 | Healthy          | Good memory utilization during peak periods.         |
+| 70% - 80%                 | Attention        | VM is using significant memory during peaks. Monitor. |
+| > 80%                     | Critical         | VM is near memory exhaustion during peaks. May need more memory. |
 
 ### 6.4 Percentile-Based Right-Sizing Decision
 
@@ -1022,8 +1033,8 @@ Using percentile values in combination, VMs can be classified into three categor
 #### Over-Provisioned (Down-Size Candidates)
 
 A VM is classified as over-provisioned when:
-- **CPU:** P95 < 30% AND P50 < 15%
-- **Memory:** P95 < 30% AND P50 < 15%
+- **CPU:** P95 < 20% AND P50 < 10%
+- **Memory:** P95 < 20% AND P50 < 10%
 
 These thresholds indicate that even during peak periods, the VM is barely using its resources. The P50 threshold (representing typical/normal utilization) being very low confirms the VM is consistently idle.
 
@@ -1038,11 +1049,11 @@ These thresholds indicate that even during peak periods, the VM is barely using 
 A VM is well-sized when:
 
 **CPU:**
-- P50: 20% - 40%
+- P50: 15% - 35%
 - P95: 40% - 60%
 
 **Memory:**
-- P50: 30% - 50%
+- P50: 25% - 45%
 - P95: 50% - 70%
 
 These ranges indicate that the VM has healthy utilization during normal periods and reasonable headroom during peaks. The gap between P50 and P95 shows that the VM does have peak periods (it is not completely flat), but the peaks are well within the allocated capacity.
@@ -1058,7 +1069,7 @@ These ranges indicate that the VM has healthy utilization during normal periods 
 A VM is classified as under-provisioned when:
 - **CPU:** P95 > 75%
 - OR
-- **Memory:** P95 > 80%
+- **Memory Workload P95:** > 80%
 
 These thresholds indicate that during peak periods, the VM is near or exceeding its capacity. Even though the VM may be fine during normal periods (P50 may be moderate), the peak periods are too close to the limit.
 
@@ -1270,7 +1281,7 @@ For large environments, manual percentile analysis of every VM is impractical. A
 
 | Metric          | Normal Range    | Warning Range    | Critical Range   | Action                                         |
 |-----------------|-----------------|------------------|------------------|------------------------------------------------|
-| CPU Usage       | 30% - 70%       | < 30% or > 80%  | > 90%            | < 30%: Consider down-sizing; > 90%: Consider up-sizing |
+| CPU Usage       | 20% - 70%       | < 20% or 70%-85% | > 85%            | < 20%: Consider down-sizing; > 85%: Consider up-sizing |
 | CPU Ready       | <= 5%           | 5% - 10%        | > 10%            | > 10%: Investigate host overcommit, reduce vCPU count |
 | CPU Demand      | < 60% of alloc  | 60% - 80%       | > 80% of alloc   | Ready > 5% AND Usage > 70%: Real contention (under-provisioned). Ready > 5% AND Usage low: Too many vCPUs (reduce vCPUs). |
 | Co-Stop         | < 3%            | 3% - 10%        | > 10%            | > 10%: Reduce vCPU count                       |
@@ -1282,8 +1293,8 @@ For large environments, manual percentile analysis of every VM is impractical. A
 
 | Metric          | Normal Range    | Warning Range    | Critical Range   | Action                                         |
 |-----------------|-----------------|------------------|------------------|------------------------------------------------|
-| Memory Usage    | < 70%           | 70% - 85%        | > 85%            | > 85%: Consider adding memory                  |
-| Memory Workload | < 50%           | 50% - 75%        | > 90%            | > 90%: Immediate action, investigate swap       |
+| Memory Usage    | No universal normal range -- depends on data source (see Section 4.1.1). Use Guest Needed Memory and Memory Workload instead. | | | See Section 4.1.1 for detailed guidance |
+| Memory Workload | < 40%           | 40% - 70%        | > 85%            | > 85%: Investigate balloon/swap activity        |
 | Guest Needed Mem| < 80% of alloc  | 80% - 95%        | > 95%            | > 95%: Memory is tight                         |
 | Balloon         | 0 MB            | < 5% of alloc    | > 10% of alloc   | Any balloon = host under ~4% free memory       |
 | Swap In/Out     | 0 KB/s          | N/A              | > 0 KB/s         | Any swap = critical, investigate immediately   |
@@ -1294,9 +1305,9 @@ For large environments, manual percentile analysis of every VM is impractical. A
 
 | Condition | CPU Action | Memory Action |
 |-----------|------------|---------------|
-| Over-provisioned (Efficiency Red/Yellow, Usage < 20%, P95 < 30%) | Remove 1-2 vCPUs. Monitor for 1-2 weeks. | Reduce allocation in 25% increments. Reconfigure app settings if needed. |
-| Well-sized (Efficiency Green, Usage 30-70%, P50/P95 in normal range) | No change. Continue monitoring. | No change. Continue monitoring. |
-| Under-provisioned (Usage > 80%, P95 > 75%, Ready > 5%) | Add 1 vCPU. Verify host capacity. Consider NUMA. | Increase allocation. Check host free memory. |
+| Over-provisioned (Efficiency Red/Yellow, Usage < 20%, P95 < 20%) | Remove 1-2 vCPUs. Monitor for 1-2 weeks. | Reduce allocation in 25% increments. Reconfigure app settings if needed. |
+| Well-sized (Efficiency Green, Usage 20-70%, P50/P95 in normal range) | No change. Continue monitoring. | No change. Continue monitoring. |
+| Under-provisioned (Usage > 85%, P95 > 75%, Ready > 5%) | Add 1 vCPU. Verify host capacity. Consider NUMA. | Increase allocation. Check host free memory. |
 | High Co-Stop (> 10%) despite high usage | Reduce vCPUs (counter-intuitive improvement). | N/A -- CPU-only issue. |
 | Host-level memory pressure (balloon/swap) | N/A -- May need to reduce other VMs' memory. | Reduce memory on OTHER over-provisioned VMs on the same host. |
 | NUMA misalignment | Reduce vCPUs to fit within one NUMA node. | N/A -- CPU configuration issue. |
@@ -1305,8 +1316,8 @@ For large environments, manual percentile analysis of every VM is impractical. A
 
 | Classification | CPU Criteria              | Memory Criteria            | Action          |
 |----------------|---------------------------|----------------------------|-----------------|
-| Over-provisioned | P95 < 30% AND P50 < 15% | P95 < 30% AND P50 < 15%   | Down-size       |
-| Well-sized       | P50: 20-40%, P95: 40-60%  | P50: 30-50%, P95: 50-70%  | Monitor         |
+| Over-provisioned | P95 < 20% AND P50 < 10% | P95 < 20% AND P50 < 10%   | Down-size       |
+| Well-sized       | P50: 15-35%, P95: 40-60%  | P50: 25-45%, P95: 50-70%  | Monitor         |
 | Under-provisioned | P95 > 75%              | P95 > 80%                  | Up-size         |
 
 ### 7.5 Reclamation Chain Quick Reference
