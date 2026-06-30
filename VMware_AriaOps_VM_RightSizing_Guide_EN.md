@@ -1,4 +1,4 @@
-# VMware vROps VM Right-Sizing Guide
+# VMware Aria Operations VM Right-Sizing Guide
 
 ## Table of Contents
 
@@ -30,27 +30,27 @@ The business impact is significant:
 - **Operational overhead:** Without automation and visibility, administrators spend excessive time on reactive troubleshooting instead of proactive optimization.
 - **Licensing costs:** VMware licensing is typically based on physical CPU or per-VM entitlements. Over-provisioning directly inflates software licensing costs.
 
-### 1.2 The Role of vRealize Operations Manager (vROps)
+### 1.2 The Role of vRealize Operations Manager (Aria Operations)
 
-VMware vRealize Operations Manager (vROps) is the purpose-built operations management platform for vSphere environments that directly addresses the right-sizing challenge. It provides continuous, automated monitoring, intelligent analytics, and actionable recommendations that transform VM right-sizing from a manual, error-prone process into a systematic, data-driven discipline.
+VMware vRealize Operations Manager (Aria Operations) is the purpose-built operations management platform for vSphere environments that directly addresses the right-sizing challenge. It provides continuous, automated monitoring, intelligent analytics, and actionable recommendations that transform VM right-sizing from a manual, error-prone process into a systematic, data-driven discipline.
 
-vROps delivers the following capabilities that are essential for effective right-sizing:
+Aria Operations delivers the following capabilities that are essential for effective right-sizing:
 
-**Comprehensive Metric Collection:** vROps collects thousands of metrics across every layer of the infrastructure -- from individual VMs and their guest operating systems, to hosts, clusters, and datastores. For right-sizing, the most critical metrics include CPU usage, CPU demand, CPU ready time, memory usage, memory workload, balloon activity, swap rates, and guest-level resource consumption. These metrics are collected at configurable intervals (typically every 5 minutes for standard and every 20 seconds for real-time), providing a rich historical dataset for analysis.
+**Comprehensive Metric Collection:** Aria Operations collects thousands of metrics across every layer of the infrastructure -- from individual VMs and their guest operating systems, to hosts, clusters, and datastores. For right-sizing, the most critical metrics include CPU usage, CPU demand, CPU ready time, memory usage, memory workload, balloon activity, swap rates, and guest-level resource consumption. These metrics are collected at configurable intervals (typically every 5 minutes for standard and every 20 seconds for real-time), providing a rich historical dataset for analysis.
 
-**Badge System:** vROps distills the vast quantity of collected data into intuitive, color-coded badges that provide an at-a-glance assessment of object health, risk, efficiency, and workload. These badges use a scoring methodology that enables administrators to quickly identify VMs that are candidates for right-sizing -- specifically those with poor efficiency scores or high workload scores -- without manually reviewing individual metrics.
+**Badge System:** Aria Operations distills the vast quantity of collected data into intuitive, color-coded badges that provide an at-a-glance assessment of object health, risk, efficiency, and workload. These badges use a scoring methodology that enables administrators to quickly identify VMs that are candidates for right-sizing -- specifically those with poor efficiency scores or high workload scores -- without manually reviewing individual metrics.
 
-**Capacity Analytics:** vROps performs predictive capacity analysis using both demand-based and allocation-based methodologies. It can forecast when a cluster will run out of capacity based on current growth trends, and model the impact of right-sizing actions on overall infrastructure capacity. This allows administrators to prioritize right-sizing efforts where they will have the greatest impact.
+**Capacity Analytics:** Aria Operations performs predictive capacity analysis using both demand-based and allocation-based methodologies. It can forecast when a cluster will run out of capacity based on current growth trends, and model the impact of right-sizing actions on overall infrastructure capacity. This allows administrators to prioritize right-sizing efforts where they will have the greatest impact.
 
-**Automated Right-Sizing Recommendations:** One of vROps's most powerful features is its ability to generate automated right-sizing recommendations. By analyzing historical utilization patterns and applying configurable policies, vROps can identify VMs that are over-provisioned or under-provisioned and suggest specific configuration changes -- such as removing vCPUs, reducing memory, or adding resources. These recommendations can be reviewed, approved, and in some cases executed directly from the vROps interface.
+**Automated Right-Sizing Recommendations:** One of Aria Operations's most powerful features is its ability to generate automated right-sizing recommendations. By analyzing historical utilization patterns and applying configurable policies, Aria Operations can identify VMs that are over-provisioned or under-provisioned and suggest specific configuration changes -- such as removing vCPUs, reducing memory, or adding resources. These recommendations can be reviewed, approved, and in some cases executed directly from the Aria Operations interface.
 
-**What-If Analysis:** Before committing to any right-sizing changes, vROps allows administrators to perform what-if scenario analysis. This feature models the potential impact of resource changes on VM and cluster performance, helping administrators validate that proposed changes will not negatively affect application performance.
+**What-If Analysis:** Before committing to any right-sizing changes, Aria Operations allows administrators to perform what-if scenario analysis. This feature models the potential impact of resource changes on VM and cluster performance, helping administrators validate that proposed changes will not negatively affect application performance.
 
-**Policy-Driven Automation:** vROps allows organizations to define custom policies that govern how right-sizing recommendations are generated, what thresholds trigger alerts, and what actions can be automated. This ensures that right-sizing efforts align with organizational standards, application SLAs, and risk tolerance levels.
+**Policy-Driven Automation:** Aria Operations allows organizations to define custom policies that govern how right-sizing recommendations are generated, what thresholds trigger alerts, and what actions can be automated. This ensures that right-sizing efforts align with organizational standards, application SLAs, and risk tolerance levels.
 
-**Continuous Monitoring:** Right-sizing is not a one-time activity. vROps provides continuous monitoring that tracks the impact of right-sizing changes over time and identifies new candidates as workload patterns evolve. This creates a virtuous cycle of optimization that delivers sustained efficiency gains.
+**Continuous Monitoring:** Right-sizing is not a one-time activity. Aria Operations provides continuous monitoring that tracks the impact of right-sizing changes over time and identifies new candidates as workload patterns evolve. This creates a virtuous cycle of optimization that delivers sustained efficiency gains.
 
-In summary, vROps serves as the central nervous system for VM right-sizing, providing the visibility, analytics, automation, and governance needed to systematically optimize VM configurations at scale. The following chapters will detail the theoretical foundations, specific metrics, practical workflows, and advanced techniques for leveraging vROps to achieve optimal VM sizing.
+In summary, Aria Operations serves as the central nervous system for VM right-sizing, providing the visibility, analytics, automation, and governance needed to systematically optimize VM configurations at scale. The following chapters will detail the theoretical foundations, specific metrics, practical workflows, and advanced techniques for leveraging Aria Operations to achieve optimal VM sizing.
 
 ---
 
@@ -58,7 +58,7 @@ In summary, vROps serves as the central nervous system for VM right-sizing, prov
 
 ### 2.1 Badge System
 
-The vROps badge system is the cornerstone of its ability to communicate complex operational data in an intuitive, immediately actionable format. Each object in vROps -- whether a VM, host, cluster, or datastore -- is assigned a set of badges that summarize its current state across four key dimensions. Understanding these badges is essential for identifying right-sizing candidates and assessing overall infrastructure health.
+The Aria Operations badge system is the cornerstone of its ability to communicate complex operational data in an intuitive, immediately actionable format. Each object in Aria Operations -- whether a VM, host, cluster, or datastore -- is assigned a set of badges that summarize its current state across four key dimensions. Understanding these badges is essential for identifying right-sizing candidates and assessing overall infrastructure health.
 
 #### 2.1.1 The Four Badges
 
@@ -110,7 +110,7 @@ When using badges for right-sizing, look for VMs with:
 
 ### 2.2 Capacity Planning Methodology
 
-vROps employs two complementary methodologies for capacity analysis: demand-based and allocation-based. Understanding both is critical for making informed right-sizing decisions.
+Aria Operations employs two complementary methodologies for capacity analysis: demand-based and allocation-based. Understanding both is critical for making informed right-sizing decisions.
 
 #### 2.2.1 Demand-Based Capacity Planning
 
@@ -177,11 +177,11 @@ In Aria Operations 8.x, the relationship between Demand and Allocation analysis 
 - **Allocation as a constraint (not just secondary):** In high-overcommit private cloud scenarios, Allocation mode serves as a **veto mechanism** -- cluster-level allocation constraints (total allocated vCPU/memory vs. physical capacity) must be respected regardless of per-VM demand levels. Even if a VM's demand suggests it could be further right-sized, the cluster may already be at its allocation ceiling, and additional allocation changes would require new hardware capacity.
 - **It is no longer simply "demand primary, allocation secondary."** The two methodologies must be evaluated together: Demand identifies the per-VM right-sizing opportunity, Allocation ensures the proposed changes remain within cluster-level capacity constraints, and Risk Level settings control the aggressiveness of the entire analysis.
 
-vROps integrates both methodologies in its analytics engine, using demand data to generate right-sizing recommendations while respecting allocation-based constraints (such as reservations, limits, and cluster-level capacity boundaries).
+Aria Operations integrates both methodologies in its analytics engine, using demand data to generate right-sizing recommendations while respecting allocation-based constraints (such as reservations, limits, and cluster-level capacity boundaries).
 
 ### 2.3 Memory Reclamation Mechanisms
 
-VMware ESXi employs a sophisticated set of memory reclamation techniques to maximize the efficiency of physical memory usage across VMs. Understanding these mechanisms is critical for interpreting vROps memory metrics and making informed right-sizing decisions. The reclamation mechanisms form a progressive chain, with each mechanism activating at progressively lower levels of free host memory.
+VMware ESXi employs a sophisticated set of memory reclamation techniques to maximize the efficiency of physical memory usage across VMs. Understanding these mechanisms is critical for interpreting Aria Operations memory metrics and making informed right-sizing decisions. The reclamation mechanisms form a progressive chain, with each mechanism activating at progressively lower levels of free host memory.
 
 #### 2.3.1 Transparent Page Sharing (TPS)
 
@@ -222,7 +222,7 @@ The balloon driver is VMware Tools-based memory reclamation. When host free memo
 - Collaborative: works with the guest OS's own memory management, not against it.
 - Guest OS chooses which pages to yield (it knows best which pages are least valuable).
 - Introduces mild memory pressure within the guest, which is preferable to hypervisor-level swapping.
-- Visible in vROps as the "Balloon" metric.
+- Visible in Aria Operations as the "Balloon" metric.
 
 #### 2.3.3 Memory Compression
 
@@ -241,7 +241,7 @@ Memory compression is the third layer of defense, activating when free memory dr
 - Transparent to guest OS and applications.
 - Much faster than disk-based swapping (memory-speed compression vs. disk-speed swap).
 - CPU overhead for compression/decompression operations.
-- Visible in vROps as the "Compressed" metric.
+- Visible in Aria Operations as the "Compressed" metric.
 - Introduced in ESXi 5.0.
 
 #### 2.3.4 Swapping
@@ -259,7 +259,7 @@ Host-level swapping is the last resort in the memory reclamation chain. When fre
 **Key characteristics:**
 - Does not require VMware Tools.
 - Severely impacts VM performance due to disk latency.
-- Visible in vROps as "Swap In Rate" and "Swap Out Rate."
+- Visible in Aria Operations as "Swap In Rate" and "Swap Out Rate."
 - Should never occur in a well-provisioned, properly right-sized environment.
 - Any swap activity is a red flag that requires immediate investigation.
 
@@ -283,7 +283,7 @@ When free memory drops to approximately 1%, ESXi enters crisis mode. In this sta
 | ~ 2%              | Compression + Swapping | High     | Significant (swap) / Moderate (compression) |
 | ~ 1%              | Crisis Mode            | Critical | Severe / Host at risk |
 
-Understanding this chain is essential because vROps memory metrics directly reflect which reclamation mechanisms are active. Seeing balloon activity in vROps means the host is in the ~4% free memory zone. Seeing swap activity means the host is in the ~2% free memory zone. Seeing both means the host is under severe memory pressure and VM right-sizing (to reduce overall memory consumption) is urgently needed.
+Understanding this chain is essential because Aria Operations memory metrics directly reflect which reclamation mechanisms are active. Seeing balloon activity in Aria Operations means the host is in the ~4% free memory zone. Seeing swap activity means the host is in the ~2% free memory zone. Seeing both means the host is under severe memory pressure and VM right-sizing (to reduce overall memory consumption) is urgently needed.
 
 ---
 
@@ -291,7 +291,7 @@ Understanding this chain is essential because vROps memory metrics directly refl
 
 ### 3.1 Key CPU Metrics
 
-Understanding the specific CPU metrics collected and analyzed by vROps is fundamental to making accurate right-sizing decisions. Each metric provides a different perspective on CPU utilization and contention, and interpreting them in combination yields the most reliable insights.
+Understanding the specific CPU metrics collected and analyzed by Aria Operations is fundamental to making accurate right-sizing decisions. Each metric provides a different perspective on CPU utilization and contention, and interpreting them in combination yields the most reliable insights.
 
 #### 3.1.1 CPU Usage
 
@@ -345,7 +345,7 @@ CPU Demand represents the total amount of CPU resources a VM is requesting, incl
 
 - **What it measures:** CPU Usage + CPU Ready. The total CPU the VM would consume if it had unlimited access to physical CPUs.
 - **Unit:** Percentage or MHz.
-- **Significance:** In vSphere, CPU Demand ≈ CPU Usage + CPU Ready (assuming no CPU limits or hyper-threading penalty). This is a widely-used approximation that helps understand the relationship, not the exact formula used internally by vROps. vROps CPU Demand is calculated from ESXi scheduler estimates involving scheduling entropy and CPU weight algorithms. In practice, this approximation is sufficient for identifying CPU-constrained VMs. High Demand with low Usage typically means scheduling contention (high Ready time), not necessarily that the VM needs more resources -- in fact, it may indicate too many vCPUs competing for physical cores. If CPU Demand is low, the VM genuinely does not need much CPU, regardless of how many vCPUs are allocated.
+- **Significance:** In vSphere, CPU Demand ≈ CPU Usage + CPU Ready (assuming no CPU limits or hyper-threading penalty). This is a widely-used approximation that helps understand the relationship, not the exact formula used internally by Aria Operations. Aria Operations CPU Demand is calculated from ESXi scheduler estimates involving scheduling entropy and CPU weight algorithms. In practice, this approximation is sufficient for identifying CPU-constrained VMs. High Demand with low Usage typically means scheduling contention (high Ready time), not necessarily that the VM needs more resources -- in fact, it may indicate too many vCPUs competing for physical cores. If CPU Demand is low, the VM genuinely does not need much CPU, regardless of how many vCPUs are allocated.
 - **Right-sizing relevance:** This is the primary metric for determining how many vCPUs a VM actually needs. A VM with 8 vCPUs allocated but a CPU Demand equivalent to 1 vCPU is a strong down-sizing candidate.
 
 #### 3.1.4 Co-Stop (CPU Co-Scheduling Stop)
@@ -373,13 +373,13 @@ Note: When using vCenter millisecond values (ms), convert using the formula: vCe
 
 > **Important: Percentage-to-Millisecond Conversion Depends on Sampling Interval**
 >
-> The conversion "5% ≈ 1000ms" only holds under esxtop/vCenter's **20-second real-time sampling interval**. If viewing CPU Ready through vROps's **5-minute aggregated data**, the same 5% would correspond to 15,000ms -- a 15x difference.
+> The conversion "5% ≈ 1000ms" only holds under esxtop/vCenter's **20-second real-time sampling interval**. If viewing CPU Ready through Aria Operations's **5-minute aggregated data**, the same 5% would correspond to 15,000ms -- a 15x difference.
 >
 > Therefore:
 > - **esxtop / vCenter real-time (20s interval):** Ready 5% ≈ 1000ms per vCPU
-> - **vROps 5-minute aggregation:** Ready 5% ≈ 15,000ms per vCPU
+> - **Aria Operations 5-minute aggregation:** Ready 5% ≈ 15,000ms per vCPU
 >
-> The percentage thresholds in this guide (< 5% normal / 5%-10% attention / > 10% problem) are based on esxtop-style percentages and are applicable to vROps percentage displays. However, do NOT directly compare these percentage thresholds against millisecond values shown in vROps without first confirming the sampling interval.
+> The percentage thresholds in this guide (< 5% normal / 5%-10% attention / > 10% problem) are based on esxtop-style percentages and are applicable to Aria Operations percentage displays. However, do NOT directly compare these percentage thresholds against millisecond values shown in Aria Operations without first confirming the sampling interval.
 
 #### 3.2.2 CPU Usage Thresholds
 
@@ -422,7 +422,7 @@ Non-Uniform Memory Access (NUMA) alignment is a critical factor in VM performanc
 **NUMA alignment guidelines:**
 - A VM's vCPU count should not exceed the number of physical cores per NUMA node (typically 4-10 cores depending on the CPU model).
 - VMs with vCPU counts exceeding the per-node core count may be split across NUMA nodes, increasing latency.
-- vROps identifies NUMA alignment issues through specific metrics and alerts.
+- Aria Operations identifies NUMA alignment issues through specific metrics and alerts.
 - Right-sizing a VM's vCPU count to fit within a single NUMA node can improve performance.
 
 ### 3.3 CPU Right-Sizing Decision Matrix
@@ -437,9 +437,9 @@ A VM is considered over-provisioned in CPU when multiple indicators converge:
 |---------------------------------|------------------------------------------------|------------------------------------------------------|
 | CPU Usage                       | < 10-20% sustained over 2-4 weeks            | VM is using only a fraction of its CPU allocation.  |
 | CPU Demand                      | Demand << Allocation (demand < 30% of allocated) | VM genuinely does not need the allocated vCPUs.    |
-| CPU Workload Badge (vROps)      | Low (Green)                                    | Workload intensity is low.                           |
-| vROps Efficiency Badge          | Yellow or Red                                 | vROps has identified waste.                          |
-| vROps Recommendation            | "Reclaim CPU"                                  | vROps suggests removing vCPUs.                       |
+| CPU Workload Badge (Aria Operations)      | Low (Green)                                    | Workload intensity is low.                           |
+| Aria Operations Efficiency Badge          | Yellow or Red                                 | Aria Operations has identified waste.                          |
+| Aria Operations Recommendation            | "Reclaim CPU"                                  | Aria Operations suggests removing vCPUs.                       |
 | Co-Stop                         | Not applicable (but check for other issues)    | Low usage VMs typically do not have Co-Stop issues.  |
 
 **Recommended action:** Reduce vCPU count. When removing vCPUs, remove one or two at a time (not a large batch), and monitor the VM for 1-2 weeks after each change to ensure no performance regression. Schedule vCPU removal during maintenance windows and coordinate with application owners.
@@ -455,7 +455,7 @@ A VM is considered under-provisioned in CPU when:
 | CPU Usage                       | > 70-80% sustained over 2-4 weeks             | VM is consistently near its CPU capacity.            |
 | CPU Demand                      | Demand significantly higher than Usage AND Usage > 70-80% | VM is genuinely CPU-starved: high demand + high usage confirms real resource insufficiency (not just scheduling contention). |
 | CPU Ready                       | > 5% sustained                                 | Scheduling contention is delaying execution. If Ready is high but Usage is low, this indicates too many vCPUs (over-provisioning), not under-provisioning. |
-| Stress / Workload Badge (vROps) | High (Yellow or Red)                           | VM is under persistent CPU pressure.                 |
+| Stress / Workload Badge (Aria Operations) | High (Yellow or Red)                           | VM is under persistent CPU pressure.                 |
 | Application complaints          | Performance degradation reports               | End-users or application owners report slowness.    |
 
 **Recommended action:** Add vCPUs. Before adding vCPUs, verify that:
@@ -496,7 +496,7 @@ Memory Usage represents the percentage of the VM's allocated memory that is curr
 - This is the **recommended** source for memory right-sizing decisions.
 
 **When VMware Tools is NOT installed:**
-- vROps falls back to ESXi Memory|Consumed (%). This is a host-level metric that tracks all memory pages touched by the VM.
+- Aria Operations falls back to ESXi Memory|Consumed (%). This is a host-level metric that tracks all memory pages touched by the VM.
 - Long-running VMs frequently show 90-100% Memory|Consumed because ESXi marks every page the VM has ever touched as "consumed" and rarely releases them -- even if the guest OS has long since freed those pages.
 - This is an **ESXi reporting artifact, not an indication of real memory pressure**. The VM may have abundant free memory inside the guest, yet Consumed will remain near 100%.
 
@@ -506,7 +506,7 @@ Memory Usage represents the percentage of the VM's allocated memory that is curr
 
 #### 4.1.2 Memory Workload
 
-Memory Workload is a vROps-specific metric based on ESXi Memory Demand, which in turn includes Guest Active Memory. While it provides a useful view of memory pressure, it has important limitations for right-sizing.
+Memory Workload is a Aria Operations-specific metric based on ESXi Memory Demand, which in turn includes Guest Active Memory. While it provides a useful view of memory pressure, it has important limitations for right-sizing.
 
 **How it works:**
 - Memory|Workload is based on ESXi Memory Demand, which includes Guest Active Memory.
@@ -651,8 +651,8 @@ A VM is considered over-provisioned in memory when:
 | Guest Needed Memory             | Significantly lower than allocated memory     | Guest OS reports it needs less than allocated.       |
 | Active Memory                   | Low relative to allocation                    | Most allocated pages are inactive.                   |
 | Consumed Memory                 | Much lower than Granted/Allocated             | TPS or sharing is reducing actual consumption.       |
-| vROps Efficiency Badge         | Yellow or Red                                 | vROps has identified memory waste.                    |
-| vROps Recommendation            | "Reclaim Memory"                              | vROps suggests reducing memory allocation.            |
+| Aria Operations Efficiency Badge         | Yellow or Red                                 | Aria Operations has identified memory waste.                    |
+| Aria Operations Recommendation            | "Reclaim Memory"                              | Aria Operations suggests reducing memory allocation.            |
 | Application Characteristics     | Non-memory-intensive (e.g., web server, app tier) | Application does not need large memory buffers.  |
 
 **Recommended action:** Reduce memory allocation. When reducing memory:
@@ -700,23 +700,23 @@ A VM is well-sized in memory when:
 
 ## 5. Practice Guide
 
-### 5.1 vROps Workflow: 5-Step Right-Sizing Process
+### 5.1 Aria Operations Workflow: 5-Step Right-Sizing Process
 
-This section provides a step-by-step workflow for conducting a systematic VM right-sizing initiative using vROps. The process is designed to be repeatable and scalable across environments of any size.
+This section provides a step-by-step workflow for conducting a systematic VM right-sizing initiative using Aria Operations. The process is designed to be repeatable and scalable across environments of any size.
 
 #### Step 1: Environment Preparation
 
 Before beginning any right-sizing analysis, ensure the environment is properly prepared:
 
-**a. Verify vROps Configuration:**
-- Confirm vROps is connected to all vCenter servers and collecting metrics from all relevant objects.
+**a. Verify Aria Operations Configuration:**
+- Confirm Aria Operations is connected to all vCenter servers and collecting metrics from all relevant objects.
 - Verify the statistics collection interval is appropriate (5-minute intervals for standard analysis; consider shorter intervals for detailed investigation).
-- Ensure at least 2-4 weeks of historical data has been collected. Newer vROps deployments need time to build a meaningful baseline.
+- Ensure at least 2-4 weeks of historical data has been collected. Newer Aria Operations deployments need time to build a meaningful baseline.
 
 **b. Define Policies:**
-- Configure vROps policies with appropriate threshold settings for your environment.
+- Configure Aria Operations policies with appropriate threshold settings for your environment.
 - Define custom alert thresholds that align with your organization's SLAs and risk tolerance.
-- Set up automated right-sizing recommendations in the vROps policy (enable "Reclaim CPU" and "Reclaim Memory" recommendations).
+- Set up automated right-sizing recommendations in the Aria Operations policy (enable "Reclaim CPU" and "Reclaim Memory" recommendations).
 
 **c. Identify Stakeholders:**
 - Engage application owners, DBAs, and system administrators who will need to approve or validate sizing changes.
@@ -731,7 +731,7 @@ Before beginning any right-sizing analysis, ensure the environment is properly p
 Analyze the overall environment to understand the scope of right-sizing opportunities:
 
 **a. Environment-Level Overview:**
-- Use vROps Environment Overview dashboards to assess overall Health, Risk, Efficiency, and Workload scores.
+- Use Aria Operations Environment Overview dashboards to assess overall Health, Risk, Efficiency, and Workload scores.
 - Identify clusters or datastores with the worst Efficiency scores -- these are the areas with the most right-sizing potential.
 - Review cluster-level CPU and memory utilization trends over the past 2-4 weeks.
 
@@ -749,8 +749,8 @@ Analyze the overall environment to understand the scope of right-sizing opportun
 
 This is the core analysis step where individual VMs are evaluated for right-sizing.
 
-**a. Use vROps Built-in Recommendations:**
-- Navigate to the vROps "Optimize" or "Reclaim" views.
+**a. Use Aria Operations Built-in Recommendations:**
+- Navigate to the Aria Operations "Optimize" or "Reclaim" views.
 - Review automated right-sizing recommendations for CPU and memory.
 - Filter recommendations by cluster, business group, or resource pool to align with organizational structure.
 
@@ -781,7 +781,7 @@ In addition to manual exclusions, Aria Operations 8.x provides several built-in 
 Before making changes, validate each recommendation:
 
 **a. What-If Analysis:**
-- Use vROps What-If scenarios to model the impact of proposed changes.
+- Use Aria Operations What-If scenarios to model the impact of proposed changes.
 - Verify that the proposed vCPU and memory reductions will not push any metrics into warning or critical zones.
 - Check cluster-level impact: will freeing resources from these VMs improve overall cluster health?
 
@@ -817,20 +817,20 @@ Right-sizing is a continuous process, not a one-time project:
 **c. Regular Recurrence:**
 - Schedule quarterly right-sizing reviews.
 - As workloads evolve, new over-provisioned and under-provisioned VMs will emerge.
-- Update vROps policies based on lessons learned.
+- Update Aria Operations policies based on lessons learned.
 
 **d. Feedback Loop:**
 - Incorporate findings into future VM provisioning standards.
 - Provide guidelines to application owners and infrastructure teams for right-sizing new VMs at creation time.
-- Use vROps dashboards to create ongoing visibility into resource efficiency.
+- Use Aria Operations dashboards to create ongoing visibility into resource efficiency.
 
 ### 5.2 What-If Scenario Analysis
 
-What-If analysis is a powerful vROps feature that allows administrators to model the impact of configuration changes before committing to them. For right-sizing, this capability is invaluable for building confidence in proposed changes and avoiding unintended consequences.
+What-If analysis is a powerful Aria Operations feature that allows administrators to model the impact of configuration changes before committing to them. For right-sizing, this capability is invaluable for building confidence in proposed changes and avoiding unintended consequences.
 
-**How to Use What-If Analysis in vROps:**
+**How to Use What-If Analysis in Aria Operations:**
 
-1. **Navigate to the What-If Scenario:** In vROps, go to the "What-If" or "Plan" section. This is available in both the standard and custom dashboards.
+1. **Navigate to the What-If Scenario:** In Aria Operations, go to the "What-If" or "Plan" section. This is available in both the standard and custom dashboards.
 
 2. **Select Target Objects:** Choose the VMs or clusters you want to model changes for. You can select individual VMs or entire groups.
 
@@ -841,7 +841,7 @@ What-If analysis is a powerful vROps feature that allows administrators to model
    - **Cluster-level scenario:** Model the impact of right-sizing multiple VMs on overall cluster capacity.
 
 4. **Review Projected Impact:**
-   - vROps will display projected changes to Health, Risk, Efficiency, and Workload badges.
+   - Aria Operations will display projected changes to Health, Risk, Efficiency, and Workload badges.
    - Review projected metric values (CPU usage, memory usage, ready time, etc.).
    - Verify that no projected values enter warning or critical zones.
    - Check cluster-level metrics: projected host utilization, projected free memory.
@@ -919,7 +919,7 @@ When right-sizing VMs, always consider NUMA alignment and vCPU topology:
 **NUMA Alignment:**
 - Right-sizing a VM to have fewer vCPUs can improve NUMA alignment (fitting within a single NUMA node).
 - Conversely, adding vCPUs to a VM may push it across NUMA boundaries, degrading performance.
-- Use vROps NUMA-related metrics and alerts to identify alignment issues.
+- Use Aria Operations NUMA-related metrics and alerts to identify alignment issues.
 - As a rule of thumb, keep vCPU counts within the number of physical cores per NUMA node of the target host.
 
 **vCPU and vNUMA Guidance (vSphere 6.5+):**
@@ -1039,7 +1039,7 @@ A VM is classified as over-provisioned when:
 These thresholds indicate that even during peak periods, the VM is barely using its resources. The P50 threshold (representing typical/normal utilization) being very low confirms the VM is consistently idle.
 
 **Additional supporting indicators:**
-- Low vROps Efficiency score (Yellow or Red badge).
+- Low Aria Operations Efficiency score (Yellow or Red badge).
 - Low Workload badge (consistently Green).
 - CPU Demand is much lower than vCPU allocation.
 - Guest Needed Memory is much lower than allocated memory.
@@ -1079,141 +1079,47 @@ These thresholds indicate that during peak periods, the VM is near or exceeding 
 - Memory ballooning or swapping.
 - Application performance complaints during peak periods.
 
-### 6.5 Combining Percentile Analysis with vROps Metrics
+### 6.5 Combining Percentile Analysis with Aria Operations Metrics
 
-Percentile analysis and vROps metrics are complementary. The strongest right-sizing decisions combine both:
+Percentile analysis and Aria Operations metrics are complementary. The strongest right-sizing decisions combine both:
 
 | Analysis Method    | Strengths                                      | Limitations                                      |
 |--------------------|------------------------------------------------|--------------------------------------------------|
 | Percentile Analysis | Captures peak behavior, distribution-aware, precise  | Requires custom data export and calculation     |
-| vROps Metrics      | Automated, badge-based, continuous, holistic   | Uses averages internally, may miss peak patterns |
-| Combined Approach  | Best of both: vROps identifies candidates, percentile validates | Slightly more effort, but far more reliable  |
+| Aria Operations Metrics      | Automated, badge-based, continuous, holistic   | Uses averages internally, may miss peak patterns |
+| Combined Approach  | Best of both: Aria Operations identifies candidates, percentile validates | Slightly more effort, but far more reliable  |
 
 **Recommended combined workflow:**
-1. Use vROps badges and recommendations to identify initial right-sizing candidates.
+1. Use Aria Operations badges and recommendations to identify initial right-sizing candidates.
 2. Export detailed metric data for those candidates.
 3. Calculate P50/P90/P95/P99 values for CPU and memory.
 4. Compare percentile values against the thresholds in Section 6.4.
 5. Use the combined assessment to make the final right-sizing decision.
 
-This approach leverages vROps's automation for broad identification and percentile analysis for precise validation.
+This approach leverages Aria Operations's automation for broad identification and percentile analysis for precise validation.
 
 ### 6.6 How to Obtain Percentile Data
 
-vROps does not natively display P50/P90/P95/P99 percentile values in its standard dashboards. However, there are three practical methods to obtain this data:
+In Aria Operations, the **View** feature provides an efficient way to obtain percentile data for any metric without exporting CSV or writing external scripts.
 
-**Aria Operations 8.x Built-in Percentile Display:**
-- The **VM Reclamation Dashboard** and **Cluster Capacity Dashboard** in Aria Operations 8.x already display 99th percentile performance metrics natively. These built-in dashboards apply P99 filtering automatically, providing a ready-to-use view of peak utilization without requiring custom calculation or data export.
-- However, the **capacity policy engine does NOT support configurable percentile settings**. You cannot set a policy to analyze at P50, P90, or P95 -- the engine uses its own internal aggregation. For right-sizing decisions at specific percentile levels other than P99, you must use the methods below.
-- **For custom percentile analysis (P50/P95 and other levels), CSV export and external calculation remains the primary method.** Export the raw metric data using Method 1 or Method 3 below, then calculate the desired percentile values using Python, a spreadsheet, or your preferred analysis tool.
+#### 6.6.1 Using Views to Get Percentile Data
 
-#### Method 1: Export CSV + Python Script
+Aria Operations offers built-in **Percentile Views** that can display P50/P90/P95/P99 values directly within dashboards:
 
-This is the most flexible and commonly used approach:
+| Step | Action | Description |
+|------|--------|-------------|
+| 1 | Navigate to **Metrics > Views** | Open the View management page |
+| 2 | Create or edit a View | Select **"Create View"** or edit an existing one |
+| 3 | Add target metrics | Add `CPU|Usage (%)`, `Memory|Workload (%)`, and other metrics to the View definition |
+| 4 | Set aggregation to Percentile | In the aggregation options, select **Percentile** and specify the desired percentile level (P50, P90, P95, P99) |
+| 5 | Save and add to dashboard | Drag the configured View into a dashboard widget to display the results |
 
-**Step 1: Export data from vROps**
-1. Navigate to the VM detail page in vROps.
-2. Go to the "Metrics" tab.
-3. Select CPU Usage (%) and Memory Usage (%) metrics.
-4. Set the time range to 2-4 weeks.
-5. Export the data as a CSV file.
+#### 6.6.2 View Configuration Tips
 
-**Step 2: Calculate percentiles using Python**
-
-```python
-import pandas as pd
-import numpy as np
-
-# Load the exported CSV file
-df = pd.read_csv('vrops_metrics_export.csv')
-
-# Calculate percentile values for CPU Usage
-cpu_p50 = np.percentile(df['cpu_usage'], 50)
-cpu_p90 = np.percentile(df['cpu_usage'], 90)
-cpu_p95 = np.percentile(df['cpu_usage'], 95)
-cpu_p99 = np.percentile(df['cpu_usage'], 99)
-
-# Calculate percentile values for Memory Usage
-mem_p50 = np.percentile(df['memory_usage'], 50)
-mem_p90 = np.percentile(df['memory_usage'], 90)
-mem_p95 = np.percentile(df['memory_usage'], 95)
-mem_p99 = np.percentile(df['memory_usage'], 99)
-
-# Print results
-print("CPU Usage Percentiles:")
-print(f"  P50: {cpu_p50:.1f}%")
-print(f"  P90: {cpu_p90:.1f}%")
-print(f"  P95: {cpu_p95:.1f}%")
-print(f"  P99: {cpu_p99:.1f}%")
-print()
-print("Memory Usage Percentiles:")
-print(f"  P50: {mem_p50:.1f}%")
-print(f"  P90: {mem_p90:.1f}%")
-print(f"  P95: {mem_p95:.1f}%")
-print(f"  P99: {mem_p99:.1f}%")
-
-# Classify the VM
-if cpu_p95 < 30 and cpu_p50 < 15:
-    print("\nCPU Classification: OVER-PROVISIONED")
-elif cpu_p95 > 75:
-    print("\nCPU Classification: UNDER-PROVISIONED")
-elif 20 <= cpu_p50 <= 40 and 40 <= cpu_p95 <= 60:
-    print("\nCPU Classification: WELL-SIZED")
-else:
-    print("\nCPU Classification: REQUIRES FURTHER ANALYSIS")
-
-if mem_p95 < 30 and mem_p50 < 15:
-    print("Memory Classification: OVER-PROVISIONED")
-elif mem_p95 > 80:
-    print("Memory Classification: UNDER-PROVISIONED")
-elif 30 <= mem_p50 <= 50 and 50 <= mem_p95 <= 70:
-    print("Memory Classification: WELL-SIZED")
-else:
-    print("Memory Classification: REQUIRES FURTHER ANALYSIS")
-```
-
-#### Method 2: vROps Custom Dashboard
-
-vROps allows the creation of custom dashboards with custom widgets that can display percentile-like information:
-
-1. **Create a Custom Metric Chart Widget:** Use the "Metric Chart" widget type and configure it to show "Max" values for the selected metrics over the time range. While this is not exactly a P95, the "Max" over a 5-minute interval can approximate a high-percentile value.
-2. **Use the "Top-N" Widget:** Configure a Top-N widget to show VMs ranked by peak CPU or memory usage. This highlights the VMs with the highest peak utilization.
-3. **Create Super Metrics:** Advanced users can create Super Metrics in vROps that approximate percentile calculations. While vROps does not have a native percentile function, Super Metrics can combine aggregate functions (min, max, average) over different time ranges to approximate percentile behavior.
-
-#### Method 3: vROps REST API with curl
-
-For automated, programmatic access to vROps data, the REST API provides the most flexibility:
-
-```bash
-# Example: Query CPU usage metric for a specific VM over a 4-week period
-# Replace the placeholder values with your environment details
-
-VROPS_HOST="vrops.example.local"
-VROPS_USER="admin"
-VROPS_PASS="password"
-VM_ID="vm-123"
-# RollupType: AVG=1, MIN=2, MAX=3, SUM=4, LATEST=5
-# Use MAX (3) to approximate P99/P100 behavior
-ROLLUP_TYPE="3"
-INTERVAL_TYPE="5"  # 5-minute intervals
-BEGIN_TIME=$(($(date +%s) - 2419200))  # 4 weeks ago in epoch seconds
-END_TIME=$(date +%s)  # now in epoch seconds
-
-curl -k -u "${VROPS_USER}:${VROPS_PASS}" \
-  "https://${VROPS_HOST}/suite-api/api/resources/${VM_ID}/statkeys/cpu|usage_average/rolluptype/${ROLLUP_TYPE}/intervaltype/${INTERVAL_TYPE}/begin/${BEGIN_TIME}/end/${END_TIME}" \
-  -H "Accept: application/json" \
-  -o vm_cpu_usage.json
-
-# The response will contain time-series data that can be processed
-# to calculate percentiles using Python, jq, or other tools
-```
-
-**Processing the API response:**
-
-The API returns JSON data with time-stamped values. To calculate percentiles:
-1. Parse the JSON response to extract all data point values.
-2. Use Python, a spreadsheet application, or a statistical tool to calculate P50/P90/P95/P99 from the values.
-3. The API approach is best suited for automation and integration with existing tooling.
+- **Time Range**: Set to **30 days or more** to cover a complete business cycle.
+- **Multi-Metric Support**: A single View can include both CPU and memory metrics, displaying percentile values for each independently.
+- **Interactive Filtering**: Dashboard View widgets support filtering by object type, tag, policy group, and other dimensions for quick targeting of specific VMs.
+- **Alert Integration**: Percentile View thresholds can be incorporated into alert policies for automated right-sizing candidate identification.
 
 ### 6.7 Practical Recommendations
 
@@ -1225,7 +1131,7 @@ P95 provides the best balance between capturing peak behavior and excluding rare
 
 #### 6.7.2 Account for Data Granularity
 
-vROps collects metrics at specific intervals (typically 5 minutes for standard metrics). A 5-minute sample represents the average over that 5-minute window, which means very short spikes (< 5 minutes) may be averaged out. If your application has very short, intense spikes, consider using real-time metrics (20-second intervals) or P99 values to ensure these spikes are captured.
+Aria Operations collects metrics at specific intervals (typically 5 minutes for standard metrics). A 5-minute sample represents the average over that 5-minute window, which means very short spikes (< 5 minutes) may be averaged out. If your application has very short, intense spikes, consider using real-time metrics (20-second intervals) or P99 values to ensure these spikes are captured.
 
 #### 6.7.3 Analyze Full Business Cycles
 
@@ -1257,9 +1163,9 @@ For example:
 
 Both VMs have similar P50 values, but VM B requires a much larger safety buffer due to its high variability. If right-sized to P95 alone, VM B would have no headroom during peak periods.
 
-#### 6.7.6 Combine Percentile Analysis with vROps Alerts
+#### 6.7.6 Combine Percentile Analysis with Aria Operations Alerts
 
-Set up vROps alerts based on both average and peak thresholds:
+Set up Aria Operations alerts based on both average and peak thresholds:
 - **Average-based alerts:** Trigger when average utilization exceeds thresholds for sustained periods (e.g., CPU > 80% for > 30 minutes).
 - **Peak-based alerts:** Trigger when instantaneous usage exceeds critical thresholds (e.g., CPU > 95% at any point).
 
@@ -1268,7 +1174,7 @@ This dual approach ensures that both sustained overcommit and short-duration spi
 #### 6.7.7 Automate Where Possible
 
 For large environments, manual percentile analysis of every VM is impractical. Automate the process:
-- Use the vROps REST API to extract metric data programmatically.
+- Use the Aria Operations REST API to extract metric data programmatically.
 - Use Python scripts (as shown in Section 6.6) to calculate percentiles at scale.
 - Generate automated reports that classify VMs into over-provisioned, well-sized, and under-provisioned categories.
 - Schedule these reports to run weekly or monthly as part of the ongoing right-sizing process.
@@ -1329,7 +1235,7 @@ For large environments, manual percentile analysis of every VM is impractical. A
 | ~ 2%              | Compression + Swapping    | Compressed > 0, Swap > 0 | High    |
 | ~ 1%              | Crisis Mode              | All indicators active | Critical |
 
-### 7.6 vROps Badge Quick Reference
+### 7.6 Aria Operations Badge Quick Reference
 
 | Badge       | 0-33 (Green)              | 34-66 (Yellow)             | 67-100 (Red)               |
 |-------------|---------------------------|----------------------------|----------------------------|
@@ -1342,7 +1248,7 @@ For large environments, manual percentile analysis of every VM is impractical. A
 
 | Step | Action                         | Key Deliverable                          |
 |------|--------------------------------|------------------------------------------|
-| 1    | Environment Preparation        | vROps configured, policies set, stakeholders engaged |
+| 1    | Environment Preparation        | Aria Operations configured, policies set, stakeholders engaged |
 | 2    | Current State Analysis         | Baseline metrics, cluster-level assessment |
 | 3    | Identify Candidates            | Categorized candidate list (Quick Wins, Moderate, Complex) |
 | 4    | Validate and Execute           | What-If analysis complete, changes approved and applied |

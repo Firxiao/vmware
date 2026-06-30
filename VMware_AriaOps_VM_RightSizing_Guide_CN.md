@@ -1,6 +1,6 @@
-# VMware vRealize Operations Manager (vROps) 虚拟机 Right-Sizing 指南
+# VMware vRealize Operations Manager (Aria Operations) 虚拟机 Right-Sizing 指南
 
-> 基于 vROps 指标的 CPU 与内存合理性评估 —— 理论基础与实践指南
+> 基于 Aria Operations 指标的 CPU 与内存合理性评估 —— 理论基础与实践指南
 
 ---
 
@@ -28,7 +28,7 @@
   - [6.2 P50/P90/P95/P99 定义](#62-p50p90p95p99-定义)
   - [6.3 百分位阈值](#63-百分位阈值)
   - [6.4 百分位 Right-Sizing 决策](#64-百分位-right-sizing-决策)
-  - [6.5 与 vROps 结合](#65-与-vrops-结合)
+  - [6.5 与 Aria Operations 结合](#65-与-vrops-结合)
   - [6.6 获取百分位数据](#66-获取百分位数据)
   - [6.7 实践建议](#67-实践建议)
 - [7. 快速参考卡片](#7-快速参考卡片)
@@ -49,9 +49,9 @@
 
 业界普遍认为，企业虚拟化环境中大量虚拟机存在不同程度的过度配置问题。多个行业调研报告指出，这一比例相当可观，具体数字因环境和管理成熟度而异。Right-Sizing（合理配置）是解决这一问题的核心手段。
 
-### 1.2 vROps 的定位
+### 1.2 Aria Operations 的定位
 
-VMware vRealize Operations Manager（vROps）是 VMware 官方的智能运维管理平台，在 Right-Sizing 工作流中扮演以下关键角色：
+VMware vRealize Operations Manager（Aria Operations）是 VMware 官方的智能运维管理平台，在 Right-Sizing 工作流中扮演以下关键角色：
 
 | 角色 | 说明 |
 |------|------|
@@ -61,7 +61,7 @@ VMware vRealize Operations Manager（vROps）是 VMware 官方的智能运维管
 | **告警与徽章** | 通过健康、风险、效率三大徽章体系，直观呈现资源合理性状态 |
 | **What-If 分析** | 支持模拟资源配置调整后的影响，降低变更风险 |
 
-vROps 的核心优势在于：**它不仅告诉你"用多少"，还能告诉你"应该配多少"以及"调整后会发生什么"。**
+Aria Operations 的核心优势在于：**它不仅告诉你"用多少"，还能告诉你"应该配多少"以及"调整后会发生什么"。**
 
 ---
 
@@ -69,7 +69,7 @@ vROps 的核心优势在于：**它不仅告诉你"用多少"，还能告诉你"
 
 ### 2.1 徽章体系
 
-vROps 使用三大彩色徽章直观呈现对象的运维状态：
+Aria Operations 使用三大彩色徽章直观呈现对象的运维状态：
 
 | 徽章 | 颜色范围 | 含义 |
 |------|----------|------|
@@ -81,7 +81,7 @@ vROps 使用三大彩色徽章直观呈现对象的运维状态：
 
 ### 2.2 容量规划方法论
 
-vROps 提供两种互补的容量分析视角：
+Aria Operations 提供两种互补的容量分析视角：
 
 #### 需求导向
 
@@ -159,13 +159,13 @@ ESXi 内核通过多层内存回收机制应对内存压力，理解这些机制
 
 ### 3.1 核心 CPU 指标
 
-vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
+Aria Operations 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 #### 3.1.1 CPU Usage（CPU 使用率）
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `CPU|Usage (%)` |
+| **Aria Operations 指标路径** | `CPU|Usage (%)` |
 | **定义** | 虚拟机在统计周期内的 CPU 实际使用率占已分配 CPU 的百分比 |
 | **含义** | 衡量虚拟机 CPU 的工作负载强度 |
 | **正常范围** | 日常 < 20%，高峰期 20%~70%，持续 > 85% 需关注 |
@@ -175,7 +175,7 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `CPU|Ready (%)` 或 `CPU|Ready (ms)` |
+| **Aria Operations 指标路径** | `CPU|Ready (%)` 或 `CPU|Ready (ms)` |
 | **定义** | 虚拟机 vCPU 等待物理 CPU 调度分配的时间占比 |
 | **含义** | 反映 CPU 调度争用程度，Ready 时间高意味着虚拟机无法及时获得 CPU 执行时间 |
 | **正常范围** | 单个 vCPU < 5%（或 < 1000ms），所有 vCPU 总和 < 10%（或 < 2000ms） |
@@ -185,17 +185,17 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `CPU|Demand (%)` 或 `CPU|Demand (MHz)` |
+| **Aria Operations 指标路径** | `CPU|Demand (%)` 或 `CPU|Demand (MHz)` |
 | **定义** | 虚拟机在统计周期内**想要使用**的 CPU 量，包括因调度限制未能使用的部分 |
 | **含义** | CPU Demand ≈ CPU Usage + CPU Ready（需求 ≈ 实际使用 + 等待中的需求） |
 | **正常范围** | 如果 CPU Demand 持续显著高于 CPU Usage，说明虚拟机受到调度限制 |
-| **注意** | 是判断虚拟机是否 CPU 受限的关键指标。这是一个业界广泛使用的近似公式，有助于理解 Demand 的含义，但并非 vROps 内部的精确计算方式。vROps 的 CPU Demand 实际基于 ESXi 调度器的估算值计算，涉及调度熵、CPU 占用权重等算法。在实践判断中，使用此近似公式足以识别 CPU 受限的虚拟机。 |
+| **注意** | 是判断虚拟机是否 CPU 受限的关键指标。这是一个业界广泛使用的近似公式，有助于理解 Demand 的含义，但并非 Aria Operations 内部的精确计算方式。Aria Operations 的 CPU Demand 实际基于 ESXi 调度器的估算值计算，涉及调度熵、CPU 占用权重等算法。在实践判断中，使用此近似公式足以识别 CPU 受限的虚拟机。 |
 
 #### 3.1.4 Co-Stop（协同停止）
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `CPU|Co-Stop (%)` |
+| **Aria Operations 指标路径** | `CPU|Co-Stop (%)` |
 | **定义** | 虚拟机因无法同时调度所有 vCPU 而被迫暂停的时间占比 |
 | **含义** | 当虚拟机的 vCPU 数量超过物理核心数或 NUMA 节点可提供的核心数时，会出现 Co-Stop |
 | **正常范围** | < 3%，偶尔可接受到 5% |
@@ -216,13 +216,13 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 > **重要提示：百分比与毫秒的换算前提**
 >
-> 文中 "5% ≈ 1000ms" 的换算仅在 esxtop/vCenter **20 秒实时采样间隔**下成立。如果使用 vROps 的 **5 分钟聚合数据**查看 CPU Ready，相同的 5% 对应的毫秒数将是 15000ms（差 15 倍）。
+> 文中 "5% ≈ 1000ms" 的换算仅在 esxtop/vCenter **20 秒实时采样间隔**下成立。如果使用 Aria Operations 的 **5 分钟聚合数据**查看 CPU Ready，相同的 5% 对应的毫秒数将是 15000ms（差 15 倍）。
 >
 > 因此：
 > - **esxtop / vCenter 实时（20s 间隔）**：Ready 5% ≈ 1000ms per vCPU
-> - **vROps 5 分钟聚合**：Ready 5% ≈ 15000ms per vCPU
+> - **Aria Operations 5 分钟聚合**：Ready 5% ≈ 15000ms per vCPU
 >
-> 文中的百分比阈值（< 5% 正常 / 5%-10% 关注 / > 10% 问题）以 esxtop 百分比为基准，适用于 vROps 的百分比显示（因为 vROps 也以百分比形式标准化展示 Ready 指标）。但切勿将百分比值直接与 vROps 中以毫秒显示的 Ready 数值进行阈值对比，必须先确认采样间隔。
+> 文中的百分比阈值（< 5% 正常 / 5%-10% 关注 / > 10% 问题）以 esxtop 百分比为基准，适用于 Aria Operations 的百分比显示（因为 Aria Operations 也以百分比形式标准化展示 Ready 指标）。但切勿将百分比值直接与 Aria Operations 中以毫秒显示的 Ready 数值进行阈值对比，必须先确认采样间隔。
 
 #### 3.2.2 CPU Usage 阈值
 
@@ -258,7 +258,7 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 |------|------|
 | **跨 NUMA 节点访问** | 虚拟机的内存分布在多个 NUMA 节点，导致远程内存访问延迟增加 |
 | **建议** | 虚拟机的 vCPU 数量不应超过单一 NUMA 节点的物理核心数 |
-| **vROps 指标路径** | `CPU|NUMA distant memory access` |
+| **Aria Operations 指标路径** | `CPU|NUMA distant memory access` |
 
 ### 3.3 Right-Sizing 决策
 
@@ -292,7 +292,7 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `Memory|Usage (%)` |
+| **Aria Operations 指标路径** | `Memory|Usage (%)` |
 | **定义** | 虚拟机当前实际使用的内存占已分配内存的百分比 |
 | **含义** | 衡量虚拟机内存的工作负载强度 |
 
@@ -309,8 +309,8 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `Memory|Workload (%)` |
-| **定义** | vROps 基于 ESXi 的 Memory Demand 计算的虚拟机内存需求量 |
+| **Aria Operations 指标路径** | `Memory|Workload (%)` |
+| **定义** | Aria Operations 基于 ESXi 的 Memory Demand 计算的虚拟机内存需求量 |
 | **含义** | 反映 ESXi 层面观测到的虚拟机内存需求压力 |
 
 **Memory Workload 的计算原理与局限性**：
@@ -325,8 +325,8 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `Memory|Guest Needed (KB)` |
-| **定义** | 根据客户机操作系统的行为特征，vROps 估算的客户机实际需要的内存量 |
+| **Aria Operations 指标路径** | `Memory|Guest Needed (KB)` |
+| **定义** | 根据客户机操作系统的行为特征，Aria Operations 估算的客户机实际需要的内存量 |
 | **含义** | 这是一个**预测性指标**，用于判断虚拟机是否可以减少内存分配 |
 | **使用方式** | 如果 Guest Needed 远低于已分配内存，且没有内存压力指标，则可以考虑减少内存 |
 
@@ -334,7 +334,7 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `Memory|Balloon (KB)` 或 `Memory|Balloon (%)` |
+| **Aria Operations 指标路径** | `Memory|Balloon (KB)` 或 `Memory|Balloon (%)` |
 | **定义** | 通过 VMware Tools 气球驱动从客户机回收的内存量 |
 | **含义** | 反映 ESXi 主机的内存压力传导到虚拟机的情况 |
 | **正常范围** | 0 KB（无活动） |
@@ -344,7 +344,7 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `Memory|Swap In (KB)` / `Memory|Swap Out (KB)` |
+| **Aria Operations 指标路径** | `Memory|Swap In (KB)` / `Memory|Swap Out (KB)` |
 | **定义** | 虚拟机内存页被写入或读取主机 Swap 文件的速率 |
 | **含义** | **最严重的内存压力信号**，表示 ESXi 被迫使用磁盘来补充内存 |
 | **正常范围** | 0 KB/s（无活动） |
@@ -354,7 +354,7 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 | 属性 | 说明 |
 |------|------|
-| **vROps 指标路径** | `Memory|Compression (%)` 或相关压缩指标 |
+| **Aria Operations 指标路径** | `Memory|Compression (%)` 或相关压缩指标 |
 | **定义** | ESXi 将内存页压缩后存储在内存压缩缓存中的比例或速率 |
 | **含义** | 中等程度的内存压力信号，比 Swap 轻微但需要关注 |
 | **正常范围** | 压缩率 < 5%，5%~10% 需关注，> 10% 需立即处理 |
@@ -437,7 +437,7 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 | 方法 | 说明 |
 |------|------|
 | **效率徽章** | 筛选效率徽章为红色或黄色的虚拟机 |
-| **vROps Right-Sizing 策略** | 使用内置的 Right-Sizing 策略自动识别 |
+| **Aria Operations Right-Sizing 策略** | 使用内置的 Right-Sizing 策略自动识别 |
 | **CPU Usage 排序** | 按 P95 CPU Usage 升序排列，找出使用率最低的虚拟机 |
 | **Memory Workload 排序** | 按 P95 Memory Workload 升序排列，找出工作负载最低的虚拟机 |
 | **自定义仪表板** | 创建专用 Right-Sizing 仪表板，集中展示关键指标 |
@@ -487,7 +487,7 @@ vROps 中与 Right-Sizing 相关的核心 CPU 指标如下：
 
 ### 5.2 What-If 场景
 
-vROps 的 What-If 分析功能允许在执行变更前模拟资源调整的影响：
+Aria Operations 的 What-If 分析功能允许在执行变更前模拟资源调整的影响：
 
 #### CPU What-If 场景
 
@@ -509,7 +509,7 @@ vROps 的 What-If 分析功能允许在执行变更前模拟资源调整的影�
 
 #### 5.3.1 核心原则
 
-1. **数据驱动**：所有 Right-Sizing 决策必须基于至少 30 天的 vROps 指标数据。
+1. **数据驱动**：所有 Right-Sizing 决策必须基于至少 30 天的 Aria Operations 指标数据。
 2. **保守调整**：宁可少减不可多减。每次调整幅度控制在当前值的 20%~30% 以内。
 3. **分步执行**：不要一次性对大量虚拟机进行调整。建议每次调整不超过集群虚拟机总数的 5%~10%。
 4. **业务优先**：排除关键业务虚拟机（如生产数据库、核心交易系统）的 CPU 减少操作，仅做内存评估。
@@ -535,14 +535,14 @@ vROps 的 What-If 分析功能允许在执行变更前模拟资源调整的影�
 | **检查 VMware Tools** | 确保已安装且正常运行，以获取准确的 Guest Needed 数据 |
 | **关机执行** | 内存缩减必须安排在维护窗口，虚拟机关机后执行 |
 
-#### 5.3.4 vROps 配置建议
+#### 5.3.4 Aria Operations 配置建议
 
 | 配置项 | 建议值 | 说明 |
 |--------|--------|------|
 | **数据保留期** | >= 90 天 | 确保有足够的历史数据进行分析 |
 | **采集频率** | 5 分钟（默认） | Right-Sizing 分析使用 5 分钟粒度即可 |
 | **聚合粒度** | 1 小时 | 中长期分析使用小时级聚合 |
-| **Right-Sizing 策略** | 启用 | 启用 vROps 内置的 Right-Sizing 策略 |
+| **Right-Sizing 策略** | 启用 | 启用 Aria Operations 内置的 Right-Sizing 策略 |
 | **自定义告警** | 配置 | 针对 CPU Ready > 5%、Swap Rate > 0 等设置告警 |
 
 ---
@@ -621,7 +621,7 @@ vROps 的 What-If 分析功能允许在执行变更前模拟资源调整的影�
 | > 60% | < 40% | CPU 不足，内存过度 | 增加 CPU，减少内存 |
 | > 60% | > 70% | 完全配置不足 | 增加 CPU 和内存 |
 
-### 6.5 与 vROps 结合
+### 6.5 与 Aria Operations 结合
 
 | 功能 | 说明 |
 |------|------|
@@ -633,74 +633,26 @@ vROps 的 What-If 分析功能允许在执行变更前模拟资源调整的影�
 
 ### 6.6 获取百分位数据
 
-> **Aria Operations 8.x 内置百分位支持**：8.x 的内置仪表板（如 VM Reclamation Dashboard、Cluster Capacity Dashboard）已原生显示 99th 百分位性能指标，可直接使用，无需额外计算。
->
-> **注意**：然而，8.x 的容量策略引擎**不支持自定义百分位配置**（例如在策略中设置使用 P95 还是 P99 作为分析基准）。如需自定义百分位分析（如 P50、P95 等），导出 CSV 后使用外部工具（Python、Excel）计算仍然是主要方法。
+在 Aria Operations 中，通过 **View（视图）** 功能可以高效获取指标的百分位数据，无需导出 CSV 或编写外部脚本。
 
-#### 6.6.1 导出 CSV
+#### 6.6.1 通过 View 获取百分位
 
-1. 导航至虚拟机详情页面
-2. 选择"所有指标"视图
-3. 选择 `CPU|Usage (%)` 或 `Memory|Workload (%)`
-4. 设置时间范围为 **30 天**
-5. 点击"导出"按钮，选择 CSV 格式
-6. 使用 Python 或 Excel 计算百分位数
+Aria Operations 提供了内置的 **Percentile View**，可直接在仪表板中展示任意指标的 P50/P90/P95/P99 百分位值：
 
-#### 6.6.2 仪表板
+| 步骤 | 操作 | 说明 |
+|------|------|------|
+| 1 | 导航至 **Metrics > Views** | 进入视图管理页面 |
+| 2 | 创建或编辑一个 View | 选择 **"Create View"** 或编辑已有视图 |
+| 3 | 添加目标指标 | 在 View 定义中添加 `CPU|Usage (%)`、`Memory|Workload (%)` 等指标 |
+| 4 | 设置聚合方式为 Percentile | 在聚合选项中选择 **Percentile**，并指定百分位值（如 P50、P90、P95、P99） |
+| 5 | 保存 View 并添加到仪表板 | 将创建好的 View 拖入仪表板小部件中即可展示 |
 
-| 小部件类型 | 配置 | 用途 |
-|------------|------|------|
-| 百分位线图 | 选择 `CPU|Usage (%)`，时间范围 30 天 | 直观展示 CPU 使用率的百分位分布 |
-| 百分位线图 | 选择 `Memory|Workload (%)`，时间范围 30 天 | 直观展示内存工作负载的百分位分布 |
-| Top-N 列表 | 按 P95 CPU Usage 升序排列 | 快速找出 CPU 使用率最低的虚拟机 |
-| Top-N 列表 | 按 P95 Memory Workload 升序排列 | 快速找出内存工作负载最低的虚拟机 |
+#### 6.6.2 View 配置要点
 
-#### 6.6.3 REST API
-
-```python
-# 通过 vROps REST API 获取虚拟机的百分位数据
-import requests
-
-vrops_host = "vrops.example.com"
-auth_url = f"https://{vrops_host}/suite-api/api/auth/token/acquire"
-auth_payload = {"username": "admin", "password": "password"}
-auth_response = requests.post(auth_url, json=auth_payload, verify=False)
-token = auth_response.json()["token"]
-
-headers = {
-    "Authorization": f"vRealizeOpsToken {token}",
-    "Content-Type": "application/json",
-    "Accept": "application/json"
-}
-
-resource_id = "vm-resource-uuid"  # 替换为实际的虚拟机资源 ID
-stats_url = f"https://{vrops_host}/suite-api/api/resources/{resource_id}/stats"
-
-params = {
-    "statKey": "CPU|Usage (%)",
-    "intervalType": "HOURLY",
-    "begin": "-30d",
-    "end": "now",
-    "rollUpType": "AVG"
-}
-
-response = requests.get(stats_url, headers=headers, params=params, verify=False)
-data = response.json()
-
-# 解析并计算百分位数
-values = [stat["values"][0] for stat in data["stats"] if stat["values"]]
-values.sort()
-
-def percentile(data, p):
-    index = int(len(data) * p / 100)
-    return data[min(index, len(data) - 1)]
-
-print(f"CPU Usage 百分位分析（过去 30 天）:")
-print(f"  P50: {percentile(values, 50):.2f}%")
-print(f"  P90: {percentile(values, 90):.2f}%")
-print(f"  P95: {percentile(values, 95):.2f}%")
-print(f"  P99: {percentile(values, 99):.2f}%")
-```
+- **时间范围**：建议设置为 **30 天** 以上，以覆盖完整的业务周期。
+- **多指标支持**：一个 View 可同时包含 CPU 和内存的多项指标，并分别显示各自的百分位值。
+- **交互式筛选**：仪表板中的 View 小部件支持按对象类型、标签（Tag）、策略组等维度筛选，便于快速定位目标虚拟机。
+- **与告警联动**：可将基于 Percentile View 的阈值纳入告警策略，实现自动化的 Right-Sizing 候选识别。
 
 ### 6.7 实践建议
 
@@ -719,7 +671,7 @@ print(f"  P99: {percentile(values, 99):.2f}%")
 
 #### CPU 指标快速参考
 
-| 指标 | vROps 路径 | 正常值 | 告警值 | 关联操作 |
+| 指标 | Aria Operations 路径 | 正常值 | 告警值 | 关联操作 |
 |------|------------|--------|--------|----------|
 | CPU 使用率 | `CPU|Usage (%)` | P95: 20%-60% | P95: > 75% | 低于 20% 考虑减少 vCPU |
 | CPU 就绪时间 | `CPU|Ready (%)` | < 5% | > 10% | 高 Ready 可能需减少 vCPU 或增加主机 |
@@ -751,7 +703,7 @@ print(f"  P99: {percentile(values, 99):.2f}%")
 
 #### 内存指标快速参考
 
-| 指标 | vROps 路径 | 正常值 | 告警值 | 关联操作 |
+| 指标 | Aria Operations 路径 | 正常值 | 告警值 | 关联操作 |
 |------|------------|--------|--------|----------|
 | 内存使用率 | `Memory|Usage (%)` | 取决于数据源 | — | 高 Usage 不一定需要增加内存 |
 | 内存工作负载 | `Memory|Workload (%)` | P95: 40%-70% | P95: > 70% | **Right-Sizing 首要参考** |
@@ -802,4 +754,4 @@ print(f"  P99: {percentile(values, 99):.2f}%")
 
 ---
 
-> 本文档基于 VMware vRealize Operations Manager (vROps) 的公开文档和社区最佳实践编写，旨在为虚拟化运维团队提供 VM CPU 和内存 Right-Sizing 的理论指导与实操参考。实际操作中请结合具体业务需求和环境特点进行调整。
+> 本文档基于 VMware vRealize Operations Manager (Aria Operations) 的公开文档和社区最佳实践编写，旨在为虚拟化运维团队提供 VM CPU 和内存 Right-Sizing 的理论指导与实操参考。实际操作中请结合具体业务需求和环境特点进行调整。
